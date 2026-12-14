@@ -1,0 +1,41 @@
+#boot {
+  background:
+    linear-gradient(90deg, #151413f7 0%, #1816159c 46%, #1816151f 77%),
+    url('/art/foundry-key-art.webp') center 53% / cover no-repeat,
+    #1d1b19;
+  justify-items:start;
+  padding-inline:clamp(30px,8vw,150px)
+}
+#boot .boot-core {width:min(100%,510px)}
+#boot .boot-brand {color:#f5e7ce;filter:drop-shadow(0 4px 16px #17100d80)}
+#boot .boot-line {border-color:#95826b}
+#help-dialog header {
+  min-height:114px;
+  background:linear-gradient(90deg,#22201ff7 0%,#22201fc9 44%,#22201f16 100%),url('/art/foundry-key-art.webp') right 56% / cover no-repeat
+}
+@media (max-width:560px) and (orientation:portrait) {
+  #boot{
+    align-items:end;
+    justify-items:center;
+    padding:0 26px calc(32px + env(safe-area-inset-bottom));
+    background:
+      linear-gradient(0deg,#181615 3%,#181615c9 19%,#1816152b 48%,transparent 75%),
+      url('/art/foundry-key-art-portrait.webp') center center / cover no-repeat,
+      #1d1b19
+  }
+  #boot .boot-core{width:min(100%,330px)}
+}
+
+.offer .relic-icon {
+  display:inline-block;
+  width:24px;
+  height:24px;
+  margin-right:7px;
+  vertical-align:-5px;
+  color:var(--amber);
+  flex:none
+}
+#sockets .relic-icon {width:19px;height:19px;display:block}
+#result-stats textarea {display:block;width:100%;min-height:7rem;padding:8px;background:#25211d;color:var(--paper);border:1px solid var(--rule)}
+#sockets .cooling .relic-icon {opacity:.48}
+#sockets .ready .relic-icon {color:#ffba73}

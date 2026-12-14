@@ -1,0 +1,81 @@
+{
+  "simulation": {
+    "fixedDt": 0.008333333333333333,
+    "maxFrameDt": 0.05,
+    "gravityY": -24.0,
+    "airLinearDamping": 0.08,
+    "angularDamping": 0.65,
+    "enableCcd": true
+  },
+  "playerBody": {
+    "baseMass": 1.0,
+    "baseRadius": 0.55,
+    "baseHalfHeight": 0.45,
+    "borderRadius": 0.08,
+    "domeRadius": 0.42,
+    "domeOffsetY": 0.35,
+    "defaultFriction": 0.72,
+    "defaultRestitution": 0.1,
+    "groundedVelocityThreshold": 0.35,
+    "groundedSettleSeconds": 0.25,
+    "maxStandableSlopeDeg": 25.0,
+    "safeLedgeMaxSlopeDeg": 12.0,
+    "coyoteTimeSeconds": 0.06
+  },
+  "launchControls": {
+    "minChargeRatio": 0.15,
+    "maxChargeRatio": 1.0,
+    "fullChargeSeconds": 0.95,
+    "overchargeStartSeconds": 1.15,
+    "overchargeImpulseMultiplier": 1.1,
+    "minLaunchSpeed": 5.5,
+    "maxLaunchSpeed": 17.5,
+    "maxAimAngleFromVerticalDeg": 68.0,
+    "trajectoryPreviewFraction": 0.35,
+    "trajectoryDotCount": 14,
+    "selfRightingTorqueStrength": 18.0
+  },
+  "spiteEconomy": {
+    "minDropMetersForSpite": 12.0,
+    "bandHeightMeters": 10.0,
+    "baseSpitePerMeter": 2.0,
+    "bandDecayFactor": 1.5,
+    "highImpactSpeedThreshold": 22.0,
+    "highImpactBonus": 0.15,
+    "ricochetBonusPerHit": 0.05,
+    "maxRicochetBonus": 0.3,
+    "biomeDepthStep": 0.25,
+    "altarBaseRerollCost": 25,
+    "altarRerollIncrement": 15,
+    "jettisonRefundRatio": 0.5
+  },
+  "camera": {
+    "baseOffsetZ": 19.5,
+    "baseOffsetY": 2.4,
+    "horizontalFollowFactor": 0.45,
+    "springStiffness": 8.0,
+    "chargeZoomInMeters": 1.2,
+    "chargeLookAheadMeters": 1.8,
+    "fallZoomTriggerVy": -12.0,
+    "fallZoomDelaySeconds": 0.35,
+    "fallMaxOffsetZ": 33.0,
+    "baseFovDeg": 46.0,
+    "fallMaxFovDeg": 54.0,
+    "heavyImpactHitStopSeconds": 0.035,
+    "heavyImpactSpeedThreshold": 16.0
+  },
+  "replay": {
+    "captureHz": 60,
+    "bufferDurationSeconds": 10,
+    "minFallMetersForClipPrompt": 30.0
+  },
+  "performanceBudgets": {
+    "maxDrawCalls": 80,
+    "maxTriangles": 40000,
+    "maxGzipBundleBytes": 2621440,
+    "defaultMaxPixelRatio": 1.5,
+    "shadowMapSize": 1024,
+    "visibleChunksBelow": 2,
+    "visibleChunksAbove": 3
+  }
+}

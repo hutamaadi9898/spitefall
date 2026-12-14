@@ -1,0 +1,208 @@
+{
+  "schemaVersion": "1.0.0",
+  "towerWidthMeters": 24.0,
+  "chunkHeightMeters": 15.0,
+  "sockets": {
+    "left": -7.0,
+    "center": 0.0,
+    "right": 7.0
+  },
+  "surfaceMaterials": {
+    "concrete": {
+      "friction": 0.85,
+      "restitution": 0.08,
+      "colorHex": "#7a7e85",
+      "roughness": 0.92,
+      "metalness": 0.05
+    },
+    "steel": {
+      "friction": 0.55,
+      "restitution": 0.15,
+      "colorHex": "#3b434d",
+      "roughness": 0.42,
+      "metalness": 0.82
+    },
+    "ice": {
+      "friction": 0.04,
+      "restitution": 0.1,
+      "colorHex": "#8be0f5",
+      "roughness": 0.12,
+      "metalness": 0.1
+    },
+    "glass": {
+      "friction": 0.45,
+      "restitution": 0.12,
+      "colorHex": "#f2a93b",
+      "roughness": 0.18,
+      "metalness": 0.15,
+      "shatterDelaySec": 1.2,
+      "shatterImpactSpeed": 14.0,
+      "respawnSec": 6.0
+    },
+    "bounce_pad": {
+      "friction": 0.3,
+      "restitution": 1.15,
+      "colorHex": "#eb4b7a",
+      "roughness": 0.5,
+      "metalness": 0.2,
+      "minUpwardVelocity": 14.0
+    },
+    "crumble": {
+      "friction": 0.75,
+      "restitution": 0.05,
+      "colorHex": "#b86b43",
+      "roughness": 0.95,
+      "metalness": 0.0,
+      "collapseDelaySec": 0.8,
+      "respawnSec": 5.0
+    }
+  },
+  "biomes": [
+    {
+      "index": 0,
+      "id": "foundry_shaft",
+      "name": "The Foundry Shaft",
+      "edition": "mvp",
+      "startY": 0,
+      "endY": 125,
+      "gateBossId": "swinging_crucible",
+      "backgroundHex": "#1c1917",
+      "fogHex": "#29221e",
+      "fogDensity": 0.018,
+      "sunHex": "#ff9e5e",
+      "ambientSkyHex": "#4d382c",
+      "ambientGroundHex": "#1a120e",
+      "weatherPool": [
+        "none",
+        "quake_pulses"
+      ]
+    },
+    {
+      "index": 1,
+      "id": "frozen_spillway",
+      "name": "The Frozen Spillway",
+      "edition": "mvp",
+      "startY": 125,
+      "endY": 250,
+      "gateBossId": "sluice_cascade",
+      "backgroundHex": "#13222e",
+      "fogHex": "#1d3547",
+      "fogDensity": 0.016,
+      "sunHex": "#d8f3ff",
+      "ambientSkyHex": "#6aa8c7",
+      "ambientGroundHex": "#10202b",
+      "weatherPool": [
+        "crosswind_gusts",
+        "flash_frost"
+      ]
+    },
+    {
+      "index": 2,
+      "id": "glass_crucible",
+      "name": "The Glass Crucible",
+      "edition": "full",
+      "startY": 250,
+      "endY": 375,
+      "gateBossId": "prism_chandelier",
+      "backgroundHex": "#241914",
+      "fogHex": "#3b2618",
+      "fogDensity": 0.015,
+      "sunHex": "#ffd17a",
+      "ambientSkyHex": "#996533",
+      "ambientGroundHex": "#1c120b",
+      "weatherPool": [
+        "shatter_resonance",
+        "updraft_vents"
+      ]
+    },
+    {
+      "index": 3,
+      "id": "crown_spire",
+      "name": "The Crown Spire",
+      "edition": "full",
+      "startY": 375,
+      "endY": 500,
+      "gateBossId": "bellfry_apex",
+      "backgroundHex": "#26466d",
+      "fogHex": "#4d749e",
+      "fogDensity": 0.012,
+      "sunHex": "#fff7d6",
+      "ambientSkyHex": "#b5d6f5",
+      "ambientGroundHex": "#33475c",
+      "weatherPool": [
+        "crosswind_gusts",
+        "low_g_surge"
+      ]
+    }
+  ],
+  "sampleChunkDsl": {
+    "id": "foundry_01_girders",
+    "biome": "foundry_shaft",
+    "difficultyTier": 1,
+    "entrySocket": "center",
+    "exitSocket": "right",
+    "fallChuteX": [
+      -2.0,
+      2.5
+    ],
+    "platforms": [
+      {
+        "x": 0.0,
+        "y": 0.5,
+        "w": 6.0,
+        "h": 0.8,
+        "d": 3.0,
+        "rotZDeg": 0,
+        "material": "concrete",
+        "safeLedge": true
+      },
+      {
+        "x": -5.5,
+        "y": 4.2,
+        "w": 4.2,
+        "h": 0.6,
+        "d": 2.6,
+        "rotZDeg": -6,
+        "material": "steel",
+        "safeLedge": false
+      },
+      {
+        "x": 4.5,
+        "y": 8.0,
+        "w": 3.8,
+        "h": 0.6,
+        "d": 2.6,
+        "rotZDeg": 8,
+        "material": "steel",
+        "safeLedge": false
+      },
+      {
+        "x": -3.0,
+        "y": 11.4,
+        "w": 3.4,
+        "h": 0.7,
+        "d": 2.6,
+        "rotZDeg": 0,
+        "material": "concrete",
+        "safeLedge": false
+      },
+      {
+        "x": 7.0,
+        "y": 14.5,
+        "w": 4.8,
+        "h": 0.8,
+        "d": 3.0,
+        "rotZDeg": 0,
+        "material": "concrete",
+        "safeLedge": true
+      }
+    ],
+    "greedPickups": [
+      {
+        "x": -0.5,
+        "y": 10.5,
+        "spiteValue": 25
+      }
+    ]
+  }
+}
