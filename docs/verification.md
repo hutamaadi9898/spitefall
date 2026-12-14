@@ -55,3 +55,11 @@ The cover is the model reference, not an image mapped onto a billboard. The in-g
 The first 390px review retained the rig and rejected its dark face. The next pass kept the smaller, more natural proportions, increased contrast at the face and collar and separated the goggles from the eyes. Charge lowers the pelvis without lifting both boots. Launch extends the body and tilts the limbs, the lead boot tucks during ascent, and landing absorbs and releases weight. An actual bounce trace exposed a missed soft landing event; retaining recent approach speed lets the visual pose respond after the brief bounce without feeding it into the controller.
 
 Only rendering uses those poses. The player body and its dimensions, slopes, controls and fall-replay format are unchanged. Reduced motion keeps the charge cue, with less crouch and no hair or harness sway. Replay uses the time and state from the clip rather than the player's current aim. It does not invent the live pose's unsaved bounce history.
+
+## 0.6: Anime presentation
+
+This pass changes the art direction, not the simulation. The existing cover is the style reference. Nara uses authored cel color panels, selected ink shapes and hard garment folds. A toon-material-only prototype was rejected: at playable size it still looked like a smoothly shaded miniature. The selected treatment keeps the 0.5.1 joint hierarchy, collision and timing intact.
+
+A separate 2D painted layer depicts each of the four shaft biomes behind the playable sets. The atlas is ImageGen artwork selected as a background, not a rendered screenshot, and is shipped as one 22,390-byte WebP. Comparison against a procedural-only cel scene favored the painted version at mobile and desktop. The playable ledges retain hard lips and strong material cues; the backdrop has no collision or interaction. It loads after Start, with the procedural sky as fallback. Under Reduce Motion the tile camera drift stops. The HUD uses flat ink-colored plates and readable status accents without moving its controls.
+
+Ordinary jumps replace spark trails with short drawn takeoff crescents, speed strokes and a brief landing accent. Aim dots and large-impact cues are unchanged. The decorative strokes are disabled in reduced motion and replay.

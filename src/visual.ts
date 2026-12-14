@@ -61,14 +61,29 @@ function noise(seed:number) {
   }
 }
 
+const inkStone=[
+  ['#bdaba0','#6b6a7c','#3b3d52','#dfc1a2'],
+  ['#d59752','#566173','#353c50','#eab26d'],
+  ['#83c8d9','#386c96','#274663','#c0f0ef'],
+  ['#efb16b','#a16657','#693f48','#ffdeab'],
+  ['#bd667e','#783b5f','#4d2c4a','#ef8b99'],
+  ['#af776e','#784e5a','#503343','#d5977e']
+] as const
+
+function paintedPoly(c:CanvasRenderingContext2D,fill:string,points:number[]){
+  c.fillStyle=fill
+  c.beginPath()
+  c.moveTo(points[0],points[1])
+  for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+  c.fill()
+}
+
 function surfaceMap(kind:string,index:number) {
-  const c=painter(512,256)
-  const random=noise(173+index*89)
-  const matrix=['#d9d6cc','#b2ac9f','#b6dbe2','#d3a96d','#b6a2ac','#ccad94']
-  const side=['#b7afa3','#94897e','#9eb9c7','#a77b55','#887780','#a78372']
-  const pipe=(x:number,y:number,x2:number,y2:number,color:string,width=1)=>{
+  const c=painter(512,256), random=noise(173+index*89)
+  const [light,mid,shade,edge]=inkStone[index]
+  const line=(x:number,y:number,x2:number,y2:number,color:string,w:number)=>{
     c.strokeStyle=color
-    c.lineWidth=width
+    c.lineWidth=w
     c.beginPath()
     c.moveTo(x,y)
     c.lineTo(x2,y2)
@@ -80,128 +95,61 @@ function surfaceMap(kind:string,index:number) {
     c.beginPath()
     c.rect(0,0,256,256)
     c.clip()
-    const gradient=c.createLinearGradient(0,0,0,256)
-    gradient.addColorStop(0,face?'#ded8cd':'#f1ece1')
-    gradient.addColorStop(face?.22:.58,face?side[index]:matrix[index])
-    gradient.addColorStop(1,face?'#6e625d':side[index])
-    c.fillStyle=gradient
+    c.fillStyle=face?mid:light
     c.fillRect(0,0,256,256)
-    for(let i=0;i<155;i++){
-      const x=random()*256,y=random()*256
-      const w=1+random()*(kind==='steel'?102:28)
-      const h=.35+random()*(kind==='concrete'||kind==='crumble'?3.2:1.45)
-      c.fillStyle=i%2?'#3d363417':'#fef5de31'
-      c.fillRect(x,y,w,h)
+    if(face){
+      paintedPoly(c,shade,[0,200,54,181,131,203,191,178,256,190,256,256,0,256])
+      paintedPoly(c,edge,[0,0,256,0,256,20,191,24,166,12,109,26,75,19,46,28,0,29])
+    }else{
+      paintedPoly(c,edge,[0,0,256,0,256,19,216,23,174,14,114,22,63,11,0,32])
+      paintedPoly(c,mid,[0,233,58,231,133,235,185,226,256,228,256,256,0,256])
     }
-    for(let i=0;i<720;i++){
-      const x=random()*256,y=random()*256
-      c.fillStyle=i%3?'#30272823':'#f8f2e146'
-      c.fillRect(x,y,.47+random()*2.7,.70+random()*2.0)
-    }
-    if(kind==='concrete'||kind==='crumble'){
-      for(let i=0;i<61;i++){
-        const x=random()*256,y=random()*256,r=.7+random()*6.4
-        c.fillStyle='#40363369'
-        c.fillRect(x,y,r,1+r*.5)
-        c.fillStyle='#fff4d45a'
-        c.fillRect(x+.45,y+r*.48,r*.69,1)
-      }
-      for(let i=0;i<12;i++){
-        const x=random()*256,y=random()*256,w=7+random()*38,h=6+random()*31
-        const patch=c.createRadialGradient(x,y,0,x,y,w)
-        patch.addColorStop(0,i%3===0?'#54433b4e':'#eee0c766')
-        patch.addColorStop(1,'#53494200')
-        c.fillStyle=patch
-        c.fillRect(x-w,y-h,w*2,h*2)
-      }
-      const rows=face?[36,203]:[8,249]
-      for(const y of rows){
-        pipe(0,y,256,y,'#564d4763',2)
-        pipe(0,y+3,256,y+3,'#f7ebd578',1)
-      }
-      for(const x of [23,109,197,242]){
-        const y=face?59+random()*32:19+random()*202
-        c.fillStyle='#60524e74'
-        c.beginPath()
-        c.arc(x,y,2.5+random()*1.1,0,tau)
-        c.fill()
-        pipe(x-1,y+1.8,x+1,y+1.8,'#e8d0b18e',.8)
-      }
-    }
-    if(kind==='steel'||kind==='bounce_pad'){
-      if(!face&&kind==='steel'){
-        c.fillStyle='#d9b787'
-        c.fillRect(0,16,256,224)
-      }
-      for(const y of [19,237]){
-        c.fillStyle='#332c2b81'
-        c.fillRect(0,y-3,256,7)
-        pipe(0,y-4,256,y-4,'#fff2d18f',1)
-      }
-      if(!face||kind==='steel'){
-        for(let i=-3;i<10;i++){
-          const x=i*53
-          pipe(x,22,x+115,233,kind==='steel'?face?'#302a296d':'#272323e9':'#432030a0',27)
-          pipe(x-14,23,x+101,232,'#ffeacc5c',1.8)
-        }
-      }
-      for(let j=1;j<7;j++)for(let i=0;i<9;i++){
-        const x=9+i*30+(j%2)*8,y=18+j*31
-        pipe(x,y,x+7,y-3,'#251f1ec5',face?1.1:2.2)
-        pipe(x,y-1,x+7,y-4,'#d8c2a477',.75)
+    if(kind==='steel'){
+      for(let j=-3;j<9;j++){
+        const x=j*47
+        paintedPoly(c,face?'#333b50':'#34323d',[x,24,x+22,24,x+151,230,x+126,230])
+        if(!face)line(x+22,28,x+149,229,'#f3bd786a',1.8)
       }
     }
     if(kind==='ice'||kind==='glass'){
-      for(let j=0;j<8;j++){
-        const x=(j*39+7)%256
-        const a=kind==='ice'?'#e3fbff':'#ffefd6'
-        const b=kind==='ice'?'#4b879b':'#6f4831'
-        const stain=c.createLinearGradient(x-24,0,x+42,24)
-        stain.addColorStop(0,b+'00')
-        stain.addColorStop(.30,b+'52')
-        stain.addColorStop(.43,a+'8c')
-        stain.addColorStop(.58,a+'3f')
-        stain.addColorStop(1,a+'00')
-        c.fillStyle=stain
-        c.beginPath()
-        c.moveTo(x-26,0)
-        c.lineTo(x+29,0)
-        c.lineTo(x+92,256)
-        c.lineTo(x+34,256)
-        c.fill()
+      const fill=kind==='ice'?'#2d60935c':'#8a505668'
+      const bright=kind==='ice'?'#c5f4fa88':'#ffe5b494'
+      for(let k=0;k<4;k++){
+        const x=11+k*83
+        if(k%2===0)paintedPoly(c,fill,[x,0,x+22,0,x+104,256,x+46,241])
+        paintedPoly(c,bright,[x-7,6,x-2,0,x+98,251,x+91,251])
       }
-      const imp=face?3:5
-      for(let j=0;j<imp;j++){
-        let x=8+random()*238,y=random()*48
-        for(let k=0;k<6;k++){
-          const n=x+random()*26-12,d=y+13+random()*32
-          pipe(x,y,n,d,kind==='ice'?'#3c697b89':'#73523682',1+random())
-          pipe(x-.85,y,n-.85,d,'#f5ffff70',.55)
-          if(k%2===0)pipe(x,y,n+9+random()*14,d-14,'#eef7ef67',.7)
-          x=n;y=d
-        }
+      if(kind==='ice')for(let j=0;j<4;j++){
+        const x=30+j*66,y=47+(j*57)%126
+        line(x,y,x+23,y+19,'#e5f5f3b8',1.8)
+        line(x+23,y+19,x+45,y+11,'#d9f3ed81',1.5)
+        line(x+23,y+19,x+12,y+42,'#e7faf980',1.2)
       }
-      if(kind==='glass'&&!face){
-        for(let i=-1;i<6;i++){
-          const x=i*65
-          pipe(x,3,x+104,256,'#ebc993ad',10)
-          pipe(x+6,4,x+112,256,'#6a45395d',3)
-        }
-      }
-      c.strokeStyle=kind==='ice'?'#dae9efad':'#664832a3'
-      c.lineWidth=5
-      c.strokeRect(5,5,246,246)
     }
-    if(kind==='crumble'){
-      for(let j=0;j<5;j++){
-        let x=19+j*53
-        for(let y=5;y<256;y+=28){
-          const nx=x+random()*40-20
-          pipe(x,y,nx,y+28,'#48342fba',1.6+random()*1.9)
-          pipe(x-.7,y+2,nx-.7,y+29,'#e4b99a94',.65)
-          if(random()>.43)pipe(x,y,nx+12+random()*20,y+11,'#533b34a9',.87)
-          x=nx
-        }
+    if(kind==='bounce_pad'){
+      for(let j=0;j<7;j++){
+        const y=29+j*31
+        paintedPoly(c,'#59283e',[5,y,207,y-2,246,y+4,244,y+15,22,y+14])
+        line(23,y+2,225,y+3,'#ef8b99',2)
+      }
+    }
+    if(kind==='crumble')for(let j=0;j<4;j++){
+      let x=14+j*74
+      for(let y=16;y<256;y+=44){
+        const nx=x+random()*61-33
+        line(x,y,nx,y+44,'#402633',3.5)
+        line(x-3,y,nx-3,y+44,'#e4a485',1.4)
+        x=nx
+      }
+    }
+    if(kind==='concrete'||kind==='crumble'){
+      for(let j=0;j<12;j++){
+        const x=random()*256,y=random()*256,w=4+random()*14
+        paintedPoly(c,j%3===0?'#262e475b':'#f0c7a23a',[x,y,x+w,y-3,x+w*.42,y+3,x+2,y+8])
+      }
+      if(face)for(const x of [31,211]){
+        paintedPoly(c,shade,[x,59,x+6,53,x+13,56,x+14,65,x+6,67])
+        line(x+2,60,x+8,57,edge,1.2)
       }
     }
     c.restore()
@@ -266,73 +214,19 @@ function deckGeometry() {
   return g
 }
 
-function wallMap() {
+function wallMap(near=false) {
   const c=painter(128,256)
-  const random=noise(1079)
-  const wash=c.createLinearGradient(0,0,128,0)
-  wash.addColorStop(0,'#96908d')
-  wash.addColorStop(.045,'#d4ceca')
-  wash.addColorStop(.22,'#c8c5c3')
-  wash.addColorStop(.80,'#c6c2c1')
-  wash.addColorStop(1,'#a09c9a')
-  c.fillStyle=wash
+  c.fillStyle='#b2b5bb'
   c.fillRect(0,0,128,256)
-  for(let i=0;i<260;i++){
-    c.fillStyle=i%3===0?'#fdf9ed28':'#302e2e1c'
-    c.fillRect(random()*128,random()*256,.45+1.2*random(),2+random()*(i%2?179:19))
-  }
-  for(const y of [8,94,183,247]){
-    c.fillStyle='#34303130'
-    c.fillRect(0,y,128,1.3)
-    c.fillStyle='#fef9eb27'
-    c.fillRect(0,y+1.7,128,.7)
-  }
-  return canvasMap(c)
-}
-
-function structuralPatina() {
-  const c=painter(128,256), random=noise(2704)
-  const wash=c.createLinearGradient(0,0,128,0)
-  wash.addColorStop(0,'#817c78')
-  wash.addColorStop(.032,'#aaa6a3')
-  wash.addColorStop(.064,'#d5d0ca')
-  wash.addColorStop(.28,'#c8c2bf')
-  wash.addColorStop(.70,'#c3beba')
-  wash.addColorStop(.96,'#9b9898')
-  wash.addColorStop(1,'#817e80')
-  c.fillStyle=wash
-  c.fillRect(0,0,128,256)
-  for(let i=0;i<42;i++){
-    const x=random()*128,y=random()*256,w=4+random()*27,h=10+random()*57
-    c.save()
-    c.translate(x,y)
-    c.scale(w,h)
-    const stain=c.createRadialGradient(0,0,.09,0,0,1)
-    stain.addColorStop(0,i%4===0?'#ece2d168':'#534d4871')
-    stain.addColorStop(.54,i%4===0?'#e9dfca22':'#594f4b30')
-    stain.addColorStop(1,'#776a6500')
-    c.fillStyle=stain
-    c.fillRect(-1,-1,2,2)
-    c.restore()
-  }
-  for(let i=0;i<655;i++){
-    const x=random()*128,y=random()*256,w=.3+random()*2.1
-    c.fillStyle=i%3===0?'#fef2df37':'#382e2e24'
-    c.fillRect(x,y,w,(1+random()*18)*(i%5===0?3:.14))
-  }
-  for(const y of [61,169]){
-    c.fillStyle='#33282d50'
-    c.fillRect(0,y,128,2.1)
-    c.fillStyle='#e8dacc54'
-    c.fillRect(0,y+2.2,128,.8)
-    for(const x of [7,116]){
-      c.fillStyle='#554b48c9'
-      c.beginPath()
-      c.arc(x,y-3.4,1.31,0,tau)
-      c.fill()
-      c.fillStyle='#f2e0c26c'
-      c.fillRect(x-.69,y-2.74,1.35,.49)
-    }
+  paintedPoly(c,'#9296a3',[0,0,21,0,34,249,7,256,0,256])
+  paintedPoly(c,'#818796',[91,0,128,0,128,256,110,256,102,94])
+  paintedPoly(c,'#d0c8bc',[10,0,15,0,33,244,30,256])
+  paintedPoly(c,'#c6b9b564',[38,0,82,0,93,114,73,148,55,237,41,178])
+  for(const y of near?[53,179]:[121]){
+    paintedPoly(c,'#4f59666b',[0,y,124,y+2,128,y+5,0,y+3])
+    paintedPoly(c,'#e8dcd464',[37,y+4,106,y+6,100,y+8,39,y+6])
+    paintedPoly(c,'#756f7563',[12,y,16,y-11,20,y-11,27,y-3,23,y+4])
+    paintedPoly(c,'#82778c66',[81,y+4,87,y+13,89,y+26,83,y+23])
   }
   return canvasMap(c)
 }
@@ -379,30 +273,20 @@ function runoffMap() {
 function skyMap() {
   const c=painter(512,512)
   const g=c.createLinearGradient(0,0,0,512)
-  g.addColorStop(0,'#586577')
-  g.addColorStop(.25,'#adb4bb')
-  g.addColorStop(.47,'#fff1de')
-  g.addColorStop(.74,'#bba8a4')
-  g.addColorStop(1,'#6b5e68')
+  g.addColorStop(0,'#555568')
+  g.addColorStop(.33,'#b5bec1')
+  g.addColorStop(.49,'#e6d9c5')
+  g.addColorStop(.76,'#9b969c')
+  g.addColorStop(1,'#57576e')
   c.fillStyle=g
   c.fillRect(0,0,512,512)
-  for(let tier=0;tier<3;tier++){
-    c.fillStyle=['#5c657221','#28344433','#24293543'][tier]
-    for(let i=0;i<16;i++){
-      const x=(i*227+tier*55)%541-26
-      const y=143+tier*57+(i*137+tier*21)%216
-      const w=9+(i*21)%32+tier*5
-      c.beginPath()
-      c.moveTo(x,512)
-      c.lineTo(x,y+28)
-      c.lineTo(x+w*.31,y+17)
-      c.lineTo(x+w*.52,y)
-      c.lineTo(x+w*.74,y+16)
-      c.lineTo(x+w,y+20)
-      c.lineTo(x+w,512)
-      c.fill()
-    }
+  for(let tier=0;tier<3;tier++)for(let j=0;j<9;j++){
+    const x=(j*127+tier*61)%537-21,y=106+tier*55+(j*47+tier*7)%181
+    const w=13+(j*23)%33+tier*7
+    paintedPoly(c,['#716e8540','#54586c55','#343b5755'][tier],[x,512,x,y+40,x+w*.18,y+24,x+w*.36,y+31,x+w*.43,y,x+w*.59,y+17,x+w*.68,y+24,x+w,y+27,x+w,512])
   }
+  paintedPoly(c,'#f8e7d326',[210,0,335,0,265,512,63,512])
+  paintedPoly(c,'#48485f48',[0,48,0,384,73,512,171,512,73,148])
   return canvasMap(c)
 }
 
@@ -447,6 +331,45 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   const sky=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:skyMap(),fog:false}))
   scene.background=new T.Color(0x453630)
   scene.add(sky)
+  let artReady=false,disposed=false
+  const matte=new T.TextureLoader().load(import.meta.env.BASE_URL+'art/shaft-mattes.webp',()=>{
+    if(disposed){matte.dispose();return}
+    artReady=true
+  },undefined,()=>{})
+  matte.colorSpace=T.SRGBColorSpace
+  matte.minFilter=matte.magFilter=T.LinearFilter
+  matte.generateMipmaps=false
+  const firstCrop=new T.Vector4(),nextCrop=new T.Vector4()
+  const paintedSky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms:{matte:{value:matte},a:{value:firstCrop},b:{value:nextCrop},blend:{value:0}},
+    vertexShader:`varying vec2 displayUv;
+    void main(){displayUv=uv;gl_Position=vec4(position.xy,1.,1.);}`,
+    fragmentShader:`uniform sampler2D matte;
+    uniform vec4 a;
+    uniform vec4 b;
+    uniform float blend;
+    varying vec2 displayUv;
+    void main(){
+      vec3 base=texture2D(matte,a.xy+displayUv*a.zw).rgb;
+      vec3 next=texture2D(matte,b.xy+displayUv*b.zw).rgb;
+      gl_FragColor=vec4(mix(base,next,blend),1.);
+      #include <colorspace_fragment>
+    }`,
+    depthWrite:false,depthTest:false
+  }))
+  paintedSky.visible=false
+  paintedSky.frustumCulled=false
+  paintedSky.renderOrder=-100
+  scene.add(paintedSky)
+  const matteAnchors=[.66,.67,.61,.67]
+  function setMatteCrop(out:T.Vector4,index:number,aspect:number,p:Player,o:Options){
+    const w=Math.min(1,aspect/1.5)*.948,h=Math.min(1,1.5/aspect)*.948
+    const drift=o.reduce?0:clamp(p.x*.008,-.05,.05)
+    const rise=o.reduce?0:(clamp((p.y-index*125)/125,0,1)-.5)*.072
+    const x=clamp(matteAnchors[index]+drift,w*.5+.018,1-w*.5-.018)
+    const y=clamp(.52+rise,h*.5+.018,1-h*.5-.018)
+    out.set((index%2+x-w*.5)*.5,((index<2?1:0)+y-h*.5)*.5,w*.5,h*.5)
+  }
   const sun=new T.DirectionalLight(0xffcd9a,2.45)
   const hemi=new T.HemisphereLight(0xfff3e5,0x6e5752,1.46)
   const rim=new T.DirectionalLight(0xaac7d6,.34)
@@ -460,14 +383,14 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   sun.shadow.bias=-.0003
   scene.add(sun,sun.target,hemi)
   const themes=spec.biomes.map((b,i)=>({
-    fog:new T.Color(b.fogHex), bg:new T.Color(b.backgroundHex),
+    fog:new T.Color([0x313646,0x2b4965,0x463748,0x595875][i]), bg:new T.Color([0x374451,0x3f6171,0x594159,0x71718d][i]),
     sun:new T.Color(b.sunHex).lerp(new T.Color(0xffffff),.34),
     sky:new T.Color(b.ambientSkyHex).lerp(new T.Color(0xffffff),.60),
     ground:new T.Color(b.ambientGroundHex).lerp(new T.Color(0xb29074),.36),
-    opening:new T.Color([0xe9a363,0x8bbdcc,0xd89a78,0xb7d8eb][i]),
-    rays:[.25,.13,.16,.10][i],
+    opening:new T.Color([0x8a9398,0x81b4d5,0xc090a7,0xc4b9df][i]),
+    rays:[.19,.14,.13,.105][i],
     rim:new T.Color([0xa3aab8,0x86d1e9,0xc195bb,0xc0d4df][i]),
-    bloom:[.29,.20,.19,.10][i],
+    bloom:[.18,.15,.14,.08][i],
     ventX:[-6.35,6.8,-6.0,4.1][i],
     haze:b.fogDensity*.86
   }))
@@ -511,22 +434,26 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     }
   }
   const finish=wallMap()
+  const celRamp=new T.DataTexture(new Uint8Array([51,110,194,255]),4,1,T.RedFormat)
+  celRamp.minFilter=celRamp.magFilter=T.NearestFilter
+  celRamp.generateMipmaps=false
+  celRamp.needsUpdate=true
   const depth=batch(new T.MeshLambertMaterial({map:finish}),680)
-  const outerSkin=batch(new T.MeshLambertMaterial({map:structuralPatina()}),160)
+  const outerSkin=batch(new T.MeshLambertMaterial({map:wallMap(true)}),160)
   const holes=batch(new T.MeshBasicMaterial({color:0x9b8973}),196)
-  const frame=batch(new T.MeshStandardMaterial({roughness:.74}),700)
+  const frame=batch(new T.MeshToonMaterial({gradientMap:celRamp}),700)
+  const ink=batch(new T.MeshBasicMaterial({side:T.BackSide}),84,deckBox)
   const lights=batch(new T.MeshBasicMaterial(),480)
   const decks=surfaceNames.map((k,i)=>{
     const texture=surfaceMap(k,i)
-    const def=spec.surfaceMaterials[k]
-    return batch(new T.MeshStandardMaterial({
-      color:[0xe6ded2,0xfdb943,0xa9eeff,0xffbf66,0xff5c84,0xe99561][i],
-      map:texture,vertexColors:true,roughness:clamp(def.roughness,.21,.89),metalness:Math.min(.29,def.metalness),
-      emissive:[0x232020,0x2d2116,0x2d5260,0x6a310a,0x6b1534,0x3c2117][i]
+    return batch(new T.MeshToonMaterial({
+      color:[0xd4d6e5,0xf3d4b0,0xa2ddff,0xffd4ab,0xffbdd8,0xeac1bd][i],
+      map:texture,vertexColors:true,gradientMap:celRamp,
+      emissive:[0x151820,0x19130e,0x132432,0x28151e,0x27111b,0x21141f][i]
     }),84,deckBox,true)
   })
-  const lip=[0xe8e0cb,0xdcb35f,0xc9faff,0xffda73,0xff90b6,0xd99264]
-  const strut=[0x665f5b,0x38424c,0x428caa,0x7f4937,0x8c1942,0x8d4434]
+  const lip=[0xefddbe,0xe9ad63,0xb8eef6,0xffd897,0xffa7bd,0xda9c89]
+  const strut=[0x53576c,0x3a465b,0x437caa,0x8e5363,0x772e57,0x78485f]
   const badges:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[]
   function plaque(txt:string,x:number,y:number,z:number,w:number,alpha:number,arrow=false) {
     const m=new T.Mesh(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:signMap(txt,arrow),transparent:true,depthWrite:false,opacity:alpha}))
@@ -559,7 +486,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
           for(let j=0;j<3;j++){
             const x=side*(2.8+j*8.3)
             const z=-16-j*5
-            part(j===0?outerSkin:depth,x,y+7.5,z,3.7+j*.43,15.04,2.4,0x413638)
+            part(depth,x,y+7.5,z,3.7+j*.43,15.04,2.4,0x413638)
             part(depth,x+side*1.1,y+7.5,z+1.29,.27,15.04,.35,0x281f25)
             part(depth,x-side*1.54,y+7.5,z+1.25,.085,14.98,.14,0x9f724a)
             part(depth,x-side*2.9,y+7.5,z-.2,.45,16.2,.44,0x45413d,side*(i%2?.32:-.32))
@@ -837,7 +764,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   const gems=batch(new T.MeshStandardMaterial({color:0xffdf5b,emissive:0xe49805,roughness:.34}),24,new T.OctahedronGeometry(.37))
   const gates=batch(new T.MeshStandardMaterial({color:0xffffff,roughness:.7}),8,new T.CylinderGeometry(.84,.62,1,12))
   function ledges(p:Player,o:Options,time:number) {
-    frame.count=lights.count=gems.count=gates.count=0
+    frame.count=lights.count=gems.count=gates.count=ink.count=0
     for(let i=0;i<6;i++)decks[i].count=0
     let next=Infinity
     if(p.grounded){
@@ -857,6 +784,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       const y=a.y
       const u=x+sa*a.h*.5,v=y-ca*a.h*.5
       const h=a.h,w=a.w
+      part(ink,u,v,0,w+.072,h+.058,2.61,0x181927,angle)
       part(decks[t],u,v,0,w,h,2.55,0xffffff,angle)
       part(frame,x+sa*.055,y-ca*.055,1.305,w,.11,.1,lip[t],angle)
       part(frame,x+sa*(h-.04),y-ca*(h-.04),1.298,w,.095,.08,strut[t],angle)
@@ -919,6 +847,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       for(let j=-1;j<=1;j+=2)part(frame,x+j*.55,y+5,-1.03,.065,9.2,.068,0x382b2a)
     }
     for(let i=0;i<6;i++)flush(decks[i])
+    flush(ink)
     flush(frame)
     flush(lights)
     flush(gates)
@@ -948,6 +877,77 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   puff.rotation.x=-Math.PI/2
   scene.add(puff)
   let impactTime=10,impactX=0,impactY=0
+  const motionInkMaterial=new T.MeshBasicMaterial({fog:false})
+  const crescent=new T.Shape()
+  crescent.moveTo(-.52,.28)
+  crescent.quadraticCurveTo(-.29,-.38,.18,-.46)
+  crescent.quadraticCurveTo(.45,-.46,.54,-.11)
+  crescent.quadraticCurveTo(.18,-.22,-.08,-.06)
+  crescent.quadraticCurveTo(-.29,.08,-.52,.28)
+  const tapered=new T.Shape()
+  tapered.moveTo(-.55,-.08)
+  tapered.quadraticCurveTo(-.05,.16,.41,.45)
+  tapered.quadraticCurveTo(.55,.36,.52,.02)
+  tapered.quadraticCurveTo(.45,-.31,.25,-.31)
+  tapered.closePath()
+  const dustCut=new T.Shape()
+  dustCut.moveTo(-.52,-.42)
+  for(const [x,y] of [[-.47,-.23],[-.33,-.2],[-.28,.09],[-.16,.14],[-.10,.38],[.04,.51],[.18,.41],[.28,.13],[.39,.11],[.50,-.16],[.45,-.38],[.06,-.46]])dustCut.lineTo(x,y)
+  dustCut.closePath()
+  const launchInk=batch(motionInkMaterial,4,new T.ShapeGeometry(crescent,5))
+  const flightInk=batch(motionInkMaterial,4,new T.ShapeGeometry(tapered,5))
+  const contactInk=batch(motionInkMaterial,4,new T.ShapeGeometry(dustCut))
+  let groundedBefore:boolean|undefined,approach=0,launchAge=1,contactAge=1
+  let launchX=0,launchY=0,contactX=0,contactY=0,contactPush=0
+  function inkMark(batch:T.InstancedMesh,x:number,y:number,w:number,h:number,angle:number,color:number){
+    part(batch,x,y,.48,w*1.07,h*1.23,1,0x262327,angle)
+    part(batch,x,y+.008,.492,w,h,1,color,angle)
+  }
+  function motionInk(p:Player,o:Options,dt:number){
+    launchInk.count=flightInk.count=contactInk.count=0
+    if(o.reduce||o.replay){
+      groundedBefore=undefined
+      approach=0
+      launchAge=contactAge=1
+    }else{
+      launchAge+=dt
+      contactAge+=dt
+      if(!p.grounded)approach=Math.max(approach-32*dt,-p.vy,p.impact)
+      if(groundedBefore===true&&!p.grounded&&p.vy>5){
+        launchAge=0
+        launchX=p.x-p.vx*dt
+        launchY=p.y-p.vy*dt
+      }
+      if(groundedBefore===false&&p.grounded&&contactAge>=.20){
+        contactPush=clamp((Math.max(approach,p.impact)-2.5)/9,.2,1)
+        if(approach>2.5||p.impact>2.5){contactAge=0;contactX=p.x;contactY=p.y}
+      }
+      if(p.grounded)approach=0
+      groundedBefore=p.grounded
+      if(impactTime>=.43){
+        if(!p.grounded&&launchAge<.16){
+          const k=launchAge/.16
+          inkMark(launchInk,launchX-.47-k*.24,launchY+.23+k*.10,.56+k*.18,.18-.10*k,-.26,0xd9c3a0)
+          inkMark(launchInk,launchX+.50+k*.25,launchY+.32+k*.09,.50+k*.15,.15-.08*k,.31,0xe8d3ad)
+        }else if(contactAge<.20){
+          const k=contactAge/.20,spread=.42+k*.24,h=(.23+.12*contactPush)*(1-k*.70)
+          inkMark(contactInk,contactX-spread,contactY+.14,.39+k*.15,h,-.13,0xd7c2a1)
+          inkMark(contactInk,contactX+spread+.10,contactY+.12,.41+k*.11,h*.76,.13,0xbaa993)
+        }else if(!p.grounded){
+          const speed=Math.hypot(p.vx,p.vy)
+          if(speed>8.8){
+            const ux=p.vx/speed,uy=p.vy/speed,angle=Math.atan2(uy,ux)
+            const w=clamp(speed*.061,.57,.98)
+            inkMark(flightInk,p.x-ux*.83-uy*.34,p.y+.73-uy*.83+ux*.34,w,.076,angle,0xded2ba)
+            if(speed>12.8)inkMark(flightInk,p.x-ux*.96+uy*.30,p.y+.73-uy*.96-ux*.30,w*.66,.063,angle,0xb3c8c4)
+          }
+        }
+      }
+    }
+    flush(launchInk)
+    flush(flightInk)
+    flush(contactInk)
+  }
   function burst(p:Player,o:Options,dt:number){
     impactTime+=dt
     if(p.impact>16&&impactTime>.28&&!o.reduce) {
@@ -968,13 +968,8 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
         part(sparks,impactX+Math.cos(a)*v*t,impactY+(2+(i*9)%7)*t-11*t*t,Math.sin(a)*v*t,s,3*s,s,i%3===0?0xffffff:0xffbc46,a+5*t)
       }
     }
-    if(!p.grounded&&!o.reduce&&Math.hypot(p.vx,p.vy)>10)for(let i=1;i<=8;i++){
-      const t=i*.01,side=i%2===0?-1:1
-      const r=(9-i)*.006, x=p.x+side*.23-p.vx*t
-      const y=p.y+.30-p.vy*t-3*t*t
-      part(sparks,x,y,.13,r,r*(p.vy<-12?2.9:2.15),r,i<4?0x8dfadc:0x478775,Math.atan2(-p.vx,p.vy))
-    }
     flush(sparks)
+    motionInk(p,o,dt)
   }
   let time=0,fallTime=0,fall=0,viewRow=-999,cx=0,cy=0,cz=19.5,roll=0,started=false
   let width=0,height=0,pixelRatio=0
@@ -1046,9 +1041,18 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     sky.scale.set(hh*(a+.30),hh,1)
     tint.copy(from.opening).lerp(to.opening,t)
     sky.material.color.copy(tint)
+    sky.visible=!artReady
+    paintedSky.visible=artReady
+    depth.visible=!artReady&&depth.count>0
+    holes.visible=!artReady&&holes.count>0
+    if(artReady){
+      setMatteCrop(firstCrop,left,a,p,o)
+      setMatteCrop(nextCrop,Math.min(left+1,3),a,p,o)
+      paintedSky.material.uniforms.blend.value=t
+    }
     shafts.position.set(cx*.58+3,cy+2,-8.85)
     shafts.scale.set(39,31,1)
-    shafts.material.opacity=T.MathUtils.lerp(from.rays,to.rays,t)
+    shafts.material.opacity=T.MathUtils.lerp(from.rays,to.rays,t)*(artReady?.72:1)
     shafts.material.color.copy(tint)
     dust.count=0
     if(o.quality!=='low'){
@@ -1061,7 +1065,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       }
     }
     flush(dust)
-    vent.material.color.copy(tint)
+    vent.material.color.copy(tint).lerp(from.sun,.38)
     vent.material.opacity=T.MathUtils.lerp(from.bloom,to.bloom,t)
     vent.position.set(T.MathUtils.lerp(from.ventX,to.ventX,t),cy+4.0,-10.70)
     vent.scale.y=14+Math.abs(from.ventX)*.84
@@ -1077,6 +1081,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,shadows:renderer.shadowMap.enabled}
   }
   function dispose() {
+    disposed=true
     const materials=new Set<T.Material>(nara.extraMaterials)
     const geometries=new Set<T.BufferGeometry>()
     const textures=new Set<T.Texture>()
@@ -1096,6 +1101,8 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     geometries.forEach(g=>g.dispose())
     textures.forEach(t=>t.dispose())
     sun.shadow.dispose()
+    celRamp.dispose()
+    matte.dispose()
     renderer.dispose()
   }
   return {render,stats,dispose}

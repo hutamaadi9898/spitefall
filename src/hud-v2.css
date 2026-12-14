@@ -1,12 +1,16 @@
 #hud.spite-hud {
-  --hud-ink:#f9f1e3;
-  --hud-muted:#c2bbad;
-  --hud-dark:#171613;
-  --hud-surface:#1b1a17f0;
-  --hud-rule:#726b5c;
-  --hud-highlight:#efaa72;
-  --hud-warning:#ff9573;
-  --hud-good:#b9d8ca;
+  --hud-ink:#fff2df;
+  --hud-muted:#cad8da;
+  --hud-surface:#172731;
+  --hud-rule:#638292;
+  --hud-highlight:#ffb178;
+  --hud-warning:#ff9f90;
+  --hud-good:#b3ead6;
+  --hud-panel-ink:#1d3340f0;
+  --hud-panel-edge:#101e28;
+  --hud-button:#233945;
+  --hud-disabled:#23343d;
+  --hud-meter-track:#394f5d;
   --hud-rail-max:752px;
   --hud-socket-size:35px;
   --hud-inset:clamp(12px,2.5vw,36px);
@@ -22,24 +26,27 @@
 
 #hud.spite-hud :where(button) {
   color:var(--hud-ink);
-  border:1px solid #8c867877;
+  border:1px solid var(--hud-rule);
   border-radius:3px;
   min-height:44px;
-  background:var(--hud-surface);
+  background:var(--hud-button);
 }
 #hud.spite-hud :where(button):hover:not(:disabled) {
   border-color:var(--hud-highlight);
-  background:#312a22;
+  background:#2b4553;
 }
 #hud.spite-hud :where(button):focus-visible {
   outline:2px solid var(--hud-highlight);
   outline-offset:2px;
 }
-#hud.spite-hud :where(.hud-main-rail,.hud-charge,.hud-rack) {
+#hud.spite-hud :is(.hud-main-rail,.hud-charge,.hud-rack) {
+  /* Place a flat cel over the original art; its paper grain stays beneath the readout. */
+  background-image:linear-gradient(var(--hud-panel-ink),var(--hud-panel-ink)),var(--hud-material);
   background-position:center;
   background-repeat:no-repeat;
   background-size:100% 100%;
-  text-shadow:0 1px 2px #000;
+  border-radius:3px;
+  box-shadow:inset 0 0 0 1px var(--hud-rule),inset 0 -3px var(--hud-panel-edge);
 }
 
 #hud.spite-hud .hud-instrument {
@@ -56,7 +63,7 @@
   grid-template-areas:"altitude location tools";
   gap:7px 12px;
   padding:11px clamp(17px,3.4vw,29px) 12px calc(9% + clamp(10px,2vw,16px));
-  background-image:url('/art/hud-rail.webp');
+  --hud-material:url('/art/hud-rail.webp');
 }
 
 #hud.spite-hud .hud-altimeter {grid-area:altitude;min-width:0;justify-self:start}
@@ -93,9 +100,9 @@
 
 #hud.spite-hud .hud-tools {display:flex;align-items:center;gap:8px}
 #hud.spite-hud .hud-aux-rail {display:flex;align-items:center}
-#hud.spite-hud .hud-tools .icon {display:grid;place-items:center;width:44px;min-width:44px;min-height:44px;padding:0;color:#e9dece;background:transparent;border-color:transparent}
+#hud.spite-hud .hud-tools .icon {display:grid;place-items:center;width:44px;min-width:44px;min-height:44px;padding:0;color:var(--hud-ink);background:transparent;border-color:transparent}
 #hud.spite-hud .hud-tools svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:square;stroke-linejoin:round}
-#hud.spite-hud .hud-tools .icon:hover:not(:disabled) {color:var(--hud-highlight);background:#332a22;border-color:transparent}
+#hud.spite-hud .hud-tools .icon:hover:not(:disabled) {color:var(--hud-highlight);background:#2b4553;border-color:transparent}
 #hud.spite-hud #run-menu {
   display:flex;
   align-items:center;
@@ -105,8 +112,8 @@
   min-width:44px;
   font-size:1.08rem;
   color:var(--hud-ink);
-  background:#171510d4;
-  border-color:#8c7763;
+  background:var(--hud-button);
+  border-color:var(--hud-rule);
 }
 #hud.spite-hud #run-menu:hover {color:#23180f;background:var(--hud-highlight);border-color:var(--hud-highlight);text-shadow:none}
 #hud.spite-hud #run-menu svg {width:16px;height:16px;stroke-width:2.4}
@@ -153,7 +160,8 @@
   justify-self:start;
   position:relative;
   padding:9px 11px 10px;
-  background-image:url('/art/hud-deck.webp');
+  --hud-material:url('/art/hud-deck.webp');
+  --hud-panel-ink:#182d3af2;
 }
 #hud.spite-hud .hud-rack-info {display:grid;grid-template-columns:calc(4 * var(--hud-socket-size) + 12px);gap:4px}
 #hud.spite-hud .hud-rack-heading {display:flex;align-items:baseline;justify-content:space-between;gap:7px;padding-inline:2px;color:var(--hud-ink);font:700 .96rem/1 var(--display)}
@@ -162,17 +170,17 @@
 #hud.spite-hud #sockets span {
   width:var(--hud-socket-size);
   height:var(--hud-socket-size);
-  background-color:#151410b8;
-  border:1px solid #9f908069;
+  background-color:#142833;
+  border:1px solid #698697;
   border-radius:2px;
   color:var(--hud-muted);
 }
 #hud.spite-hud #sockets span:not(.filled) {background-size:61%}
-#hud.spite-hud #sockets .filled {color:var(--hud-highlight);border:1px solid #b9977c;background:#3a2d22}
+#hud.spite-hud #sockets .filled {color:var(--hud-highlight);border:1px solid #d59770;background:#51382e}
 #hud.spite-hud #sockets .filled :where(.relic-icon) {width:72%;height:72%}
 #hud.spite-hud #sockets .ready {color:var(--hud-ink)}
 #hud.spite-hud #sockets .ready::after {inset:auto 3px 3px auto;width:5px;height:5px;background:var(--hud-good);border:1px solid #152218}
-#hud.spite-hud #sockets .cooling {color:#bcac9d}
+#hud.spite-hud #sockets .cooling {color:var(--hud-muted)}
 #hud.spite-hud #sockets .cooling::after {background:var(--hud-highlight);inset:auto auto 2px 3px;height:2px;width:calc(var(--cool,0%) * .82)}
 #hud.spite-hud #sockets::before {display:none}
 #hud.spite-hud #synergy {
@@ -189,8 +197,8 @@
 #hud.spite-hud :is(#altar-open,#replay-open) {display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 8px;font-size:1.06rem}
 #hud.spite-hud :is(#altar-open,#replay-open) svg {width:18px;height:18px;flex:none}
 #hud.spite-hud :is(#altar-open,#replay-open) kbd {font-size:.68rem;color:var(--hud-muted)}
-#hud.spite-hud #altar-open {background:#1a1814c7}
-#hud.spite-hud #altar-open:disabled {color:#bfb3a6;border-color:#8276638c;background:#1d1914c9}
+#hud.spite-hud #altar-open {background:var(--hud-button);border-color:var(--hud-rule)}
+#hud.spite-hud #altar-open:disabled {color:#b6c5ca;border-color:#536d79;background:var(--hud-disabled)}
 #hud.spite-hud #altar-open.affordable {color:#21150d;background:var(--hud-highlight);border-color:var(--hud-highlight);text-shadow:none}
 #hud.spite-hud #altar-open.affordable:hover {background:#ffc097}
 #hud.spite-hud #altar-open.affordable::before {display:none}
@@ -211,12 +219,13 @@
   gap:8px;
   padding:7px 10px;
   background:var(--hud-surface);
-  border-left:2px solid #83715b;
+  border-left:2px solid transparent;
+  box-shadow:inset 0 0 0 1px var(--hud-rule);
   border-radius:2px;
 }
 #hud.spite-hud:has(#charge:not([value="0"])) #hint,
 #hud.spite-hud:is([data-launch="charging"],[data-launch="overcharge"]) #hint {visibility:hidden}
-#hud.spite-hud #hint .guide-jump-icon {width:24px;flex:none;color:var(--hud-highlight)}
+#hud.spite-hud #hint .guide-jump-icon {width:24px;flex:none;color:var(--hud-good)}
 #hud.spite-hud #hint .guide-copy {display:grid;gap:3px}
 #hud.spite-hud #hint .guide-copy strong {color:var(--hud-ink);font:700 1.11rem/1.08 var(--display)}
 #hud.spite-hud #hint .guide-reposition,
@@ -235,8 +244,9 @@ main:has(#hud.spite-hud[data-flight="ready"]) #shaft:not(:active) {cursor:pointe
   width:min(100%,20rem);
   grid-template-columns:14.65% minmax(0,1fr) 14.65%;
   padding-block:10px 12px;
-  background-image:url('/art/hud-meter.webp');
-  --hud-charge-fill:var(--hud-highlight);
+  --hud-material:url('/art/hud-meter.webp');
+  --hud-panel-ink:#213847f2;
+  --hud-charge-fill:var(--hud-good);
 }
 #hud.spite-hud .hud-charge:has(#charge:not([value="0"])),
 #hud.spite-hud:is([data-launch="charging"],[data-launch="overcharge"]) .hud-charge {display:grid;row-gap:5px}
@@ -246,14 +256,14 @@ main:has(#hud.spite-hud[data-flight="ready"]) #shaft:not(:active) {cursor:pointe
 #hud.spite-hud #charge-message {color:var(--hud-charge-fill)}
 #hud.spite-hud #charge {
   grid-column:2;position:static;transform:none;width:calc(100% - 10px);margin-inline:5px;height:8px;box-shadow:none;opacity:1;appearance:none;
-  border:0;border-radius:2px;color:var(--hud-charge-fill);accent-color:var(--hud-charge-fill);background:#39362e;
+  border:0;border-radius:2px;color:var(--hud-charge-fill);accent-color:var(--hud-charge-fill);background:var(--hud-meter-track);
 }
-#hud.spite-hud #charge::-webkit-progress-bar {background:#39362e;border-radius:2px}
+#hud.spite-hud #charge::-webkit-progress-bar {background:var(--hud-meter-track);border-radius:2px}
 #hud.spite-hud #charge::-webkit-progress-value {background:var(--hud-charge-fill);border-radius:2px}
 #hud.spite-hud #charge::-moz-progress-bar {background:var(--hud-charge-fill);border-radius:2px}
 
 #hud.spite-hud .touch-pad {display:none;position:static;grid-area:touch}
-#hud.spite-hud .touch-pad button {border-color:#8c867877}
+#hud.spite-hud .touch-pad button {border-color:var(--hud-rule);background:var(--hud-button)}
 
 @media (max-width:920px) {
   #hud.spite-hud .hud-aux-rail {display:none}
@@ -289,14 +299,13 @@ main:has(#hud.spite-hud[data-flight="ready"]) #shaft:not(:active) {cursor:pointe
   #hud.spite-hud .touch-pad button {min-width:48px;min-height:48px;padding-inline:7px}
   #hud.spite-hud .touch-pad #touch-charge {
     display:flex;align-items:center;justify-content:center;min-width:78px;gap:4px;padding-inline:8px;
-    border-color:#d39166;background:var(--hud-highlight);color:#24180f;
+    border-color:var(--hud-highlight);background:var(--hud-highlight);color:#24180f;
   }
   #hud.spite-hud #touch-charge svg {width:15px;height:15px}
-  #hud.spite-hud .touch-pad #touch-charge:disabled {color:#e0d7c9;background:#2b2824;border-color:var(--hud-rule)}
+  #hud.spite-hud .touch-pad :is(#touch-charge,#touch-active):disabled {color:#b6c5ca;background:var(--hud-disabled);border-color:#536d79}
   #hud.spite-hud .touch-pad #touch-charge:active:not(:disabled),
-  #hud.spite-hud[data-launch="charging"] .touch-pad #touch-charge {color:var(--hud-ink);background:#713f29;border-color:var(--hud-highlight)}
+  #hud.spite-hud[data-launch="charging"] .touch-pad #touch-charge {color:var(--hud-good);background:#192c38;border-color:var(--hud-good)}
   #hud.spite-hud[data-launch="overcharge"] .touch-pad #touch-charge {color:#27160b;background:var(--hud-warning);border-color:var(--hud-warning)}
-  #hud.spite-hud .touch-pad #touch-active:disabled {color:var(--hud-muted);background:#2b2824}
   #hud.spite-hud .touch-pad #touch-active:not(:disabled) {border-color:var(--hud-good);color:var(--hud-good)}
   #hud.spite-hud :is(#altar-open,#replay-open) kbd {display:none}
 }

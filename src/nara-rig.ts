@@ -8,12 +8,12 @@ type Player = {x:number;y:number;vx:number;vy:number;rot:number;grounded:boolean
 type Options = {charge:number;aim:number;reduce:boolean;relics:(string|null)[];replay?:boolean;clock?:number}
 
 const palette={
-  ink:0x1c1b24,hair:0x29242d,hairLight:0x453641,hairRim:0x82767a,
-  face:0xce8455,faceLight:0xf2ac79,ear:0xbc6945,lip:0x7f302e,
-  teal:0x349e9c,glass:0x9cddd8,ivory:0xffe9cb,barrette:0xd49752,
-  orange:0xc65326,tangerine:0xf08746,seam:0xf6b479,hullShadow:0x80372e,
-  navy:0x2d3448,denim:0x414d68,darkNavy:0x252b3a,
-  leather:0xb18b62,flap:0xd2ac7c,rubber:0x26282e,steel:0x9b999a,silver:0xdbd0c0,strap:0x45353a
+  ink:0x252134,hair:0x2d2b3b,hairLight:0x514353,hairRim:0x92a1ad,
+  face:0xd99162,faceLight:0xf7b783,ear:0xba6651,lip:0x7a3840,
+  teal:0x3ba8ae,glass:0x9ad0cb,ivory:0xffeed9,barrette:0xffb65b,
+  orange:0xc65a2d,tangerine:0xf18c4c,seam:0xffc790,hullShadow:0x873643,
+  navy:0x39465d,denim:0x56667d,darkNavy:0x2e293e,
+  leather:0xae794b,flap:0xe4b67f,rubber:0x353644,steel:0x8997a6,silver:0xf3e7d2,strap:0x513746
 }
 const c=palette
 const clamp=T.MathUtils.clamp
@@ -53,7 +53,23 @@ function form(parent:T.Group,material:T.Material,parts:Piece[],shadow=false){
     g.translate(x,y,z)
     const count=g.getAttribute('position').count
     const rgb=new Float32Array(count*3), color=new T.Color(tint)
-    for(let i=0;i<count;i++)color.toArray(rgb,i*3)
+    if(material.userData.cel){
+      const hue=color.getHSL({h:0,s:0,l:0})
+      const cool=hue.h>.46&&hue.h<.82
+      const metal=material.userData.cel==='metal'
+      const shadow=color.clone().offsetHSL(cool?.035:-.025,.03,-.093)
+      const light=color.clone().offsetHSL(cool?-.026:.018,metal?-.115:-.025,metal?.125:.085)
+      const normals=g.getAttribute('normal')
+      for(let i=0;i<count;i+=3){
+        const j=i+1,k=i+2
+        const nx=(normals.getX(i)+normals.getX(j)+normals.getX(k))/3
+        const ny=(normals.getY(i)+normals.getY(j)+normals.getY(k))/3
+        const nz=(normals.getZ(i)+normals.getZ(j)+normals.getZ(k))/3
+        const facing=-nx*.49+ny*.61+nz*.62
+        const painted=facing<.30?shadow:facing>.80?light:color
+        for(let m=i;m<=k;m++)painted.toArray(rgb,m*3)
+      }
+    }else for(let i=0;i<count;i++)color.toArray(rgb,i*3)
     g.setAttribute('color',new T.BufferAttribute(rgb,3))
     return g
   })
@@ -85,9 +101,11 @@ export function createNaraRig(scene:T.Scene){
   const head=joint(torso,'Neck',0,.327,.001)
   head.scale.x=1.09
   const kit=joint(pelvis,'Tool pouch',-.18,.07,.077)
-  const fabric=new T.MeshStandardMaterial({vertexColors:true,metalness:0,roughness:.87})
-  const flat=new T.MeshBasicMaterial({vertexColors:true,fog:false})
-  const hardware=new T.MeshStandardMaterial({vertexColors:true,metalness:.38,roughness:.53})
+  const fabric=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
+  const flat=new T.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false})
+  const hardware=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
+  fabric.userData.cel='cloth'
+  hardware.userData.cel='metal'
   const sensor=new T.MeshBasicMaterial({color:0xb8ffe8,fog:false})
   form(pelvis,fabric,[
     plate(0,.032,0,.36,.167,.278,.039,c.navy),
@@ -114,6 +132,9 @@ export function createNaraRig(scene:T.Scene){
     plate(0,.342,.127,.208,.065,.038,.014,c.tangerine),
     block(.018,.365,.151,.169,.014,.014,c.seam,.034),
     block(-.083,.359,.151,.031,.029,.019,c.hullShadow),
+    cut(0,0,.174,.015,0xa9473b,[[-.172,.283],[-.153,.251],[-.112,.239],[-.092,.246],[-.14,.278],[-.165,.301]]),
+    cut(0,0,.169,.019,0xfcb263,[[.028,.287],[.126,.286],[.156,.266],[.12,.257],[.051,.259]]),
+    cut(0,0,.166,.013,0x973d44,[[.08,.112],[.151,.157],[.139,.1],[.102,.076],[.043,.068]]),
     block(-.016,.218,.164,.014,.213,.018,c.seam,-.05),
     block(-.009,.343,.157,.014,.064,.018,c.seam),
     plate(-.023,.318,.174,.031,.021,.021,.008,c.steel),
@@ -142,38 +163,53 @@ export function createNaraRig(scene:T.Scene){
   form(head,flat,[
     cut(0,0,.173,.012,c.face,[[-.125,.217],[-.085,.248],[.045,.247],[.114,.205],[.137,.16],
       [.108,.111],[.057,.055],[.012,.042],[-.049,.051],[-.109,.090],[-.137,.147]]),
-    cut(0,0,.182,.012,c.faceLight,[[-.089,.224],[-.042,.244],[.050,.228],[.113,.183],[.118,.147],
-      [.083,.102],[.021,.079],[-.054,.089],[-.112,.129],[-.119,.179]]),
+    cut(0,0,.182,.012,c.faceLight,[[-.095,.213],[-.044,.237],[.060,.229],[.119,.181],[.131,.141],
+      [.094,.092],[.027,.067],[-.051,.077],[-.105,.104],[-.132,.147]]),
+    cut(0,0,.193,.009,0xc7775a,[[-.126,.205],[-.072,.222],[-.014,.231],[.066,.224],[.121,.198],[.129,.168],
+      [.099,.171],[.066,.191],[.005,.194],[-.057,.181],[-.103,.169],[-.129,.167]]),
+    cut(0,0,.193,.008,0xe3916e,[[.121,.136],[.104,.101],[.052,.069],[.027,.063],[.045,.081],[.085,.119]]),
+    round(-.102,.119,.195,.046,.021,.009,0xe38a72,-.31),
+    round(.107,.108,.196,.037,.017,.008,0xe18c71,.21),
     cut(0,0,.187,.054,c.hair,[[-.182,.249],[-.141,.294],[-.074,.320],[.041,.321],[.151,.276],
       [.181,.214],[.173,.110],[.141,.065],[.113,.057],[.127,.131],[.127,.193],[.105,.203],[.064,.156],
       [.071,.217],[.039,.224],[.002,.175],[.008,.243],[-.076,.190],[-.102,.185],[-.119,.146],
       [-.126,.089],[-.105,.048],[-.159,.066],[-.182,.118],[-.190,.203]]),
-    cut(0,0,.219,.012,c.hairLight,[[-.165,.247],[-.122,.280],[-.066,.302],[.01,.309],[.064,.296],
+    cut(0,0,.220,.013,c.hairLight,[[-.165,.247],[-.122,.280],[-.066,.302],[.01,.309],[.064,.296],
       [-.013,.286],[-.064,.267],[-.118,.222],[-.158,.149]]),
-    cut(0,0,.220,.011,c.hairRim,[[.103,.263],[.153,.233],[.173,.178],[.159,.105],[.142,.094],[.15,.167]]),
-    plate(-.113,.228,.226,.079,.022,.014,.005,c.barrette,-.36),
-    block(-.115,.229,.235,.045,.007,.01,c.strap,-.36),
-    cut(-.066,.167,.208,.008,c.ink,[[-.049,.016],[-.027,.027],[.014,.023],[.042,.006],[.035,-.021],[-.026,-.021]]),
-    cut(.066,.164,.210,.008,c.ink,[[-.042,.001],[-.027,.021],[.017,.025],[.043,.005],[.029,-.021],[-.023,-.024]]),
-    round(-.069,.166,.217,.083,.046,.01,c.ivory,-.10),
-    round(.067,.162,.218,.074,.044,.010,c.ivory,.15),
-    round(-.062,.167,.224,.039,.044,.01,c.teal),
-    round(.061,.163,.224,.040,.043,.01,c.teal),
-    round(-.059,.169,.227,.017,.032,.01,c.ink),
-    round(.064,.165,.227,.016,.031,.01,c.ink),
-    round(-.068,.181,.229,.015,.010,.01,c.ivory),
-    round(.055,.177,.229,.014,.010,.01,c.ivory),
-    block(-.057,.205,.221,.064,.010,.012,c.hair,-.22),
-    block(.075,.197,.223,.057,.010,.012,c.hair,.17),
-    cut(.027,.130,.224,.01,c.ear,[[-.014,.011],[.009,.019],[.021,-.004],[.004,-.014],[-.011,-.007]]),
-    cut(.020,.096,.222,.01,c.lip,[[-.043,.011],[-.013,.005],[.024,.006],[.041,.019],[.034,.001],
-      [.017,-.008],[-.016,-.005],[-.034,.003]]),
+    cut(0,0,.226,.010,0x675267,[[-.133,.249],[-.084,.285],[-.009,.300],[.042,.292],[-.018,.281],[-.068,.258],[-.11,.209]]),
+    cut(0,0,.226,.011,c.hairRim,[[.104,.274],[.153,.242],[.173,.206],[.176,.163],[.16,.114],
+      [.155,.119],[.164,.168],[.16,.211],[.135,.246]]),
+    plate(-.119,.235,.232,.088,.024,.014,.005,c.barrette,-.36),
+    block(-.122,.236,.240,.047,.009,.01,c.strap,-.36),
+    cut(-.068,.168,.218,.010,c.ink,[[-.057,.023],[-.04,.031],[-.008,.038],[.025,.023],[.049,.003],
+      [.040,-.025],[.015,-.032],[-.027,-.025],[-.05,-.01],[-.061,.01]]),
+    cut(.068,.164,.220,.010,c.ink,[[-.048,.011],[-.024,.031],[.012,.037],[.039,.029],[.055,.025],
+      [.051,.006],[.034,-.026],[.001,-.032],[-.031,-.025],[-.046,-.01]]),
+    cut(-.067,.164,.229,.009,c.ivory,[[-.048,.011],[-.022,.024],[.002,.024],[.033,.012],[.041,-.003],
+      [.027,-.021],[.002,-.024],[-.029,-.017],[-.045,-.001]]),
+    cut(.067,.160,.229,.008,c.ivory,[[-.040,.007],[-.016,.022],[.009,.026],[.033,.021],[.043,.008],
+      [.029,-.013],[.009,-.024],[-.019,-.020],[-.036,-.009]]),
+    round(-.064,.165,.239,.046,.051,.009,0x28576c,-.14),
+    round(.063,.163,.240,.043,.044,.009,0x28576c,.11),
+    round(-.061,.158,.241,.035,.031,.009,c.teal),
+    round(.063,.156,.241,.035,.029,.009,c.teal),
+    round(-.061,.170,.243,.016,.030,.008,c.ink),
+    round(.063,.166,.244,.017,.028,.008,c.ink),
+    round(-.073,.179,.247,.018,.012,.008,c.ivory),
+    round(.053,.176,.247,.016,.011,.008,c.ivory),
+    cut(-.067,.208,.225,.009,c.hair,[[-.043,.008],[-.017,.021],[.008,.021],[.039,.004],
+      [.026,.002],[.008,.008],[-.021,.009],[-.042,.002]]),
+    cut(.072,.207,.225,.008,c.hair,[[-.035,.003],[-.012,.018],[.01,.022],[.033,.014],
+      [.025,.008],[.012,.011],[-.008,.008],[-.032,0]]),
+    cut(.021,.129,.224,.010,c.ear,[[-.005,.021],[.003,.019],[.013,-.006],[.001,-.013],[-.014,-.007]]),
+    cut(.014,.092,.228,.010,c.lip,[[-.035,.014],[-.011,.001],[.012,-.005],[.029,.001],
+      [.038,.008],[.035,-.001],[.021,-.011],[-.003,-.008],[-.029,.006]]),
     plate(-.003,.278,.151,.306,.042,.046,.016,c.strap,-.08),
     ...[-1,1].flatMap(side=>[
-      round(side*.075,.295-side*.012,.186,.126,.088,.046,c.leather,-.17),
+      round(side*.075,.295-side*.012,.186,.127,.092,.046,0xb38461,-.17),
       round(side*.075,.298-side*.012,.217,.107,.071,.02,c.ink,-.17),
-      round(side*.075,.301-side*.012,.232,.099,.061,.010,0x57a3a0,-.17),
-      block(side*.075-.015,.315-side*.012,.238,.046,.007,.009,c.glass,-.17)
+      round(side*.075,.301-side*.012,.232,.099,.061,.010,0x4c9595,-.17),
+      block(side*.075-.015,.315-side*.012,.238,.052,.009,.009,c.glass,-.17)
     ])
   ])
   const locks=[-1,1].map(side=>{
@@ -181,16 +217,17 @@ export function createNaraRig(scene:T.Scene){
     form(lock,flat,[
       cut(0,0,.069,.044,c.hair,[[side*-.012,.021],[side*.036,.037],[side*.056,-.045],[side*.039,-.102],
         [side*.014,-.134],[side*-.010,-.124],[side*.006,-.061]]),
-      cut(0,0,.095,.008,c.hairLight,[[side*.025,.012],[side*.036,-.024],[side*.027,-.082],[side*.015,-.095]])
+      cut(0,0,.095,.008,c.hairLight,[[side*.025,.012],[side*.036,-.024],[side*.027,-.082],[side*.015,-.095]]),
+      cut(0,0,.100,.008,0x787f90,[[side*.035,-.016],[side*.046,-.038],[side*.032,-.091],[side*.024,-.1]])
     ])
     return lock
   })
   const lids=joint(head,'Eyelids',0,.182,.001)
   form(lids,flat,[
-    cut(-.069,0,.23,.009,c.face,[[-.045,.015],[.041,.014],[.043,-.029],[.019,-.045],[-.033,-.043],[-.048,-.021]]),
-    cut(.067,-.005,.231,.009,c.face,[[-.040,.015],[.043,.005],[.039,-.031],[.018,-.044],[-.028,-.041],[-.046,-.017]]),
-    block(-.067,-.042,.237,.066,.005,.006,c.ink,-.10),
-    block(.067,-.043,.238,.058,.005,.006,c.ink,.14)
+    cut(-.069,0,.253,.009,c.face,[[-.045,.015],[.041,.014],[.043,-.029],[.019,-.045],[-.033,-.043],[-.048,-.021]]),
+    cut(.067,-.005,.254,.009,c.face,[[-.040,.015],[.043,.005],[.039,-.031],[.018,-.044],[-.028,-.041],[-.046,-.017]]),
+    block(-.067,-.042,.259,.066,.005,.006,c.ink,-.10),
+    block(.067,-.043,.259,.058,.005,.006,c.ink,.14)
   ])
   lids.visible=false
   const arms=[-1,1].map(side=>{
@@ -201,7 +238,10 @@ export function createNaraRig(scene:T.Scene){
     form(shoulder,fabric,[
       cuff(0,-.049,0,.143,.104,.155,.95,c.orange),
       round(0,-.013,-.003,.15,.113,.125,c.tangerine),
-      plate(side*.019,-.069,.060,.090,.096,.027,.019,c.tangerine,side*.14),
+
+      cut(0,-.090,.074,.018,0xa03b39,[[side*.014,.039],[side*.059,.018],[side*.048,-.021],[side*.030,-.015]]),
+      plate(-side*.018,-.058,.069,.075,.084,.023,.018,c.tangerine,side*.14),
+      block(-side*.031,-.028,.077,.028,.014,.013,c.seam,side*.2),
       plate(0,-.119,.012,.118,.057,.111,.019,c.hullShadow),
       block(side*.016,-.127,.072,.066,.017,.024,c.seam)
     ],true)
@@ -226,7 +266,8 @@ export function createNaraRig(scene:T.Scene){
     const toe=joint(ankle,'Toe.'+name,0,0,.077)
     const thigh=form(hip,fabric,[
       cuff(0,-.109,0,.174,.127,.239,1.06,c.navy),
-      plate(side*.031,-.090,.067,.111,.152,.045,.021,c.denim,side*.15),
+      cut(0,-.103,.085,.018,c.denim,[[side*-.042,.050],[side*.064,.073],[side*.079,.02],[side*.027,-.052],[side*-.039,-.065]]),
+      cut(0,-.153,.095,.013,c.darkNavy,[[side*-.051,.014],[side*.049,.034],[side*.025,.006],[side*-.021,-.008]]),
       cut(0,-.152,.076,.027,c.darkNavy,[[-.060,.031],[.060,.063],[.046,-.035],[-.025,-.054]])
     ],true)
     const shin=form(knee,fabric,[
@@ -252,6 +293,7 @@ export function createNaraRig(scene:T.Scene){
     form(toe,hardware,[
       plate(0,-.042,.062,.221,.082,.186,.024,c.rubber),
       plate(0,-.028,.092,.192,.062,.070,.018,c.steel),
+      cut(0,-.015,.132,.018,0xa9bcc7,[[-.067,.013],[.024,.014],[.066,-.005],[.038,-.012],[-.059,-.002]]),
       plate(0,-.073,.072,.228,.04,.170,.009,c.rubber),
       ...[-.071,0,.071].map(x=>block(x,-.076,.159,.035,.022,.014,c.strap))
     ],true)

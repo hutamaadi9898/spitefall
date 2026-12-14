@@ -11,6 +11,10 @@ for(const [width,height,touch,poster] of [
     try{
       const page=await ctx.newPage();
       const art=new Set<string>(),engine:string[]=[],errors:string[]=[];
+      const paintedShaftRequests:string[]=[];
+      page.on('request',request=>{
+        if(new URL(request.url()).pathname.endsWith('/art/shaft-mattes.webp'))paintedShaftRequests.push(request.url());
+      });
       page.on('response',r=>{
         const p=new URL(r.url()).pathname;
         if(p.includes('/art/')&&r.ok())art.add(p.split('/').at(-1)!);
@@ -25,9 +29,11 @@ for(const [width,height,touch,poster] of [
       await expect.poll(()=>hero.evaluate((img:HTMLImageElement,name)=>img.complete&&img.naturalWidth>0&&new URL(img.currentSrc).pathname.endsWith('/'+name),poster)).toBe(true);
       expect([...art]).toEqual([poster]);
       expect(engine).toHaveLength(0);
+      expect(paintedShaftRequests).toHaveLength(0);
       await page.locator('#menu-start').click();
       await expect(page.locator('#shaft')).toBeFocused({timeout:35000});
-      await expect.poll(()=>art.has('hud-rail.webp')&&art.has('hud-deck.webp'),{timeout:12000}).toBe(true);
+      await expect.poll(()=>art.has('hud-rail.webp')&&art.has('hud-deck.webp')&&art.has('shaft-mattes.webp'),{timeout:15000}).toBe(true);
+      expect(paintedShaftRequests).toHaveLength(1);
       if(!touch){
         await page.keyboard.down('Space');
         await expect.poll(()=>art.has('hud-meter.webp'),{timeout:12000}).toBe(true);
