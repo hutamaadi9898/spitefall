@@ -35,6 +35,7 @@ for(const [width,height,touch,poster] of [
       await expect(page.locator('#shaft')).toBeFocused({timeout:35000});
       await expect.poll(()=>art.has('shaft-mattes.webp'),{timeout:15000}).toBe(true);
       expect(artRequests.filter(p=>p==='shaft-mattes.webp')).toHaveLength(1);
+      await expect.poll(()=>art.has('nara-poses.webp'),{timeout:15000}).toBe(true);
       const meter=page.getByRole('progressbar',{name:'Piston charge',includeHidden:true});
       await expect(meter).toBeHidden();
       if(touch){
@@ -57,6 +58,7 @@ for(const [width,height,touch,poster] of [
         await page.keyboard.up('Space');
         await expect(page.locator('#menu-resume')).toBeFocused();
       }
+      expect(artRequests.filter(p=>p==='nara-poses.webp')).toHaveLength(1);
       expect(artRequests.filter(p=>/^hud-(rail|deck|meter)\.webp$/.test(p))).toEqual([]);
       expect(artRequests.filter(p=>/^skyward-cover(?:-mobile)?\.webp$/.test(p)&&p!==poster)).toEqual([]);
       expect(engine.length).toBeGreaterThan(0);

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Platform} from './tower'
 import {createNaraRig} from './nara-rig'
+import type {NaraIllustrationOptions} from './nara-illustration-motion'
 
 type Player = {
   x: number
@@ -30,6 +31,7 @@ type Options = {
   previewSpeed?: number
   previewHint?: boolean
   replay?: boolean
+  illustrationReplayFrame?: NaraIllustrationOptions['illustrationReplayFrame']
   clock?: number
   supportEdge?: number
   gravity?: number
@@ -1148,10 +1150,13 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     renderer.render(scene,camera)
   }
   function stats() {
-    return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,shadows:renderer.shadowMap.enabled}
+    const avatar=nara.illustration.state
+    return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,shadows:renderer.shadowMap.enabled,
+      avatar:avatar.active?'illustrated':'rig',pose:avatar.pose,face:avatar.face}
   }
   function dispose() {
     disposed=true
+    nara.illustration.dispose()
     const materials=new Set<T.Material>(nara.extraMaterials)
     const geometries=new Set<T.BufferGeometry>()
     const textures=new Set<T.Texture>()

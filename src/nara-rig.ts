@@ -1,11 +1,12 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {createNaraMotion} from './nara-motion'
+import {createNaraIllustration} from './nara-illustration'
 
 type Piece={geometry:T.BufferGeometry;x:number;y:number;z:number;tint:number;roll:number}
 type Point=[number,number]
 type Player = {x:number;y:number;vx:number;vy:number;rot:number;grounded:boolean;safe:boolean;impact:number;surface:string}
-type Options = {charge:number;aim:number;reduce:boolean;relics:(string|null)[];replay?:boolean;clock?:number}
+type Options = {charge:number;aim:number;reduce:boolean;relics:(string|null)[];replay?:boolean;clock?:number;supportEdge?:number}
 
 const palette={
   ink:0x252036,hair:0x322e42,hairLight:0x50425a,hairRim:0x91aabf,
@@ -117,6 +118,7 @@ class Coil extends T.Curve<T.Vector3>{
 
 export function createNaraRig(scene:T.Scene){
   const motion=createNaraMotion()
+  const illustration=createNaraIllustration(scene)
   const root=joint(scene,'Nara')
   const pelvis=joint(root,'Pelvis')
   const torso=joint(pelvis,'Torso',0,.036,0)
@@ -383,6 +385,14 @@ export function createNaraRig(scene:T.Scene){
     mesh.visible=false
     return mesh
   })
+  const socketBadges=mounts.map((m,index)=>{
+    const badge=new T.Mesh(m.geometry,m.material)
+    badge.name='Illustrated Nara socket '+index
+    badge.scale.setScalar(index===0?.45:.58)
+    badge.visible=false
+    scene.add(badge)
+    return badge
+  })
   const target=new T.Vector3(),delta=new T.Vector3(),bend=new T.Vector3(),first=new T.Vector3(),second=new T.Vector3()
   const invPelvis=new T.Quaternion(),invHip=new T.Quaternion(),shinQ=new T.Quaternion(),bootQ=new T.Quaternion()
   function plant(leg:typeof legs[number],x:number,y:number,angle:number,flex:number,grounded:boolean,toeCurl:number,depth:number){
@@ -449,6 +459,19 @@ export function createNaraRig(scene:T.Scene){
       mount.visible=!!id
       if(id)mount.material=fittings[(id.charCodeAt(0)+id.length)%fittings.length]
     }
+    const illustrated=illustration.render(p,o,dt,v)
+    pelvis.visible=!illustrated
+    for(let i=0;i<socketBadges.length;i++){
+      const badge=socketBadges[i],mount=mounts[i]
+      badge.visible=illustrated&&mount.visible
+      if(!badge.visible)continue
+      mount.getWorldPosition(badge.position)
+      const side=illustration.state.face
+      badge.position.x=p.x+(badge.position.x-p.x+(i===0?-.093:0))*side
+      badge.position.z=.123
+      badge.quaternion.copy(root.quaternion)
+      badge.material=mount.material
+    }
   }
-  return {root,pelvis,torso,head,legs,arms,kit,locks,lids,scarf:[scarfRoot,scarfMid,scarfTip] as const,extraMaterials:fittings,paint}
+  return {root,pelvis,torso,head,legs,arms,kit,locks,lids,scarf:[scarfRoot,scarfMid,scarfTip] as const,illustration,socketBadges,extraMaterials:fittings,paint}
 }
