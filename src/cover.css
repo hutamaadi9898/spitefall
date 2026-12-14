@@ -11,14 +11,14 @@
   position:absolute;
   inset:0 0 0 auto;
   width:min(49%,650px);
-  background:url('/art/field-cover.webp') center 76% / cover no-repeat;
+  background:url('/art/nara-cover.webp') center 46% / cover no-repeat;
   z-index:-1
 }
 #boot .boot-core {width:min(46vw,490px)}
 #boot .boot-brand {color:#f1ebe0}
 #boot .boot-line {border-color:#7a7c72}
 @media (max-width:600px) {
-  #boot::before {background-image:url('/art/field-cover-mobile.webp')}
+  #boot::before {background-image:url('/art/nara-cover-mobile.webp')}
 }
 @media (max-width:560px) and (orientation:portrait) {
   #boot {align-items:end;justify-items:center;padding:0 26px calc(32px + env(safe-area-inset-bottom))}

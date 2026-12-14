@@ -3,7 +3,7 @@ type Support='camp'|'ledge'|'air';
 
 export function createLaunchGuide(hud:HTMLElement,card:HTMLElement){
   let complete=false;
-  let lastCharge:number|null=null;
+  let leftCamp=false;
   let actualInput=false;
   const coarse=matchMedia('(pointer: coarse)');
   const choose=(method:InputMethod)=>{
@@ -14,17 +14,15 @@ export function createLaunchGuide(hud:HTMLElement,card:HTMLElement){
   coarse.addEventListener('change',()=>{if(!actualInput)defaultInput()});
   return {
     input(method:InputMethod){actualInput=true;choose(method)},
-    launched(onCamp:boolean,charge:number){
-      if(!complete&&onCamp)lastCharge=charge;
+    launched(onCamp:boolean){
+      if(!complete&&onCamp)leftCamp=true;
       card.hidden=true;
     },
     update(support:Support,ready:boolean,settled:boolean){
       if(support==='ledge'&&settled)complete=true;
-      const state=lastCharge!==null&&lastCharge<.8?'short':'learn';
-      if(hud.dataset.guide!==state)hud.dataset.guide=state;
-      const hidden=complete||support!=='camp'||!ready||(lastCharge!==null&&!settled);
+      const hidden=complete||support!=='camp'||!ready||(leftCamp&&!settled);
       if(card.hidden!==hidden)card.hidden=hidden;
     },
-    reset(){complete=false;lastCharge=null;hud.dataset.guide='learn'}
+    reset(){complete=false;leftCamp=false}
   };
 }

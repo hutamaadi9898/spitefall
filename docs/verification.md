@@ -28,3 +28,22 @@ The game uses a time-limited spring tether and impulse-based hook instead of art
 ## 0.4 visual pass
 
 See [the art workbench](art-workbench.md) for source art, independent Astra judge decisions, matched scene and title transfer comparisons, and physical-device limitations.
+
+## 0.5 playability pass
+
+A separate Astra 6.3 High judge evaluated fresh-entry actions, a learner's ability to follow and correct a jump, preservation of deeper precision, and whether the Spite hook was understandable. No agent score is treated as player retention.
+
+| Round | Matched result | Call |
+|---|---|---|
+| 0.4 baseline | A fresh click made no jump. An immediate Space or Jump tap reached roughly 1.0 m and fell back to camp. A 60 or 450 ms button release missed. A correctly timed full first jump did not teach the opposite second jump. A reasonable weak pull put the player underneath the ledge, where the standard next pull missed. | Too much input learning before the first meaningful decision. |
+| Point-to-aim challenger | Direct mouse and touch pointing reached the two opening ledges in a separate prototype. It gave clear positional intent but left the original keyboard action and relied on a fixed-power point shot. | Keep the lesson about readable aim; do not use as the default patch. |
+| Tap-to-jump revisions | The first button candidate removed useful keyboard power control farther up the tower. A second attempt restored some range but still silently solved aim. Both failed the deeper-mastery gate. | Reject. |
+| Revised starter only | Ten matched keyboard/touch timing checks (0, 60, 120, 450, 950 ms per input) reached the 3.4 m ledge. Three quick actions settled at 3.4, 7.4 and 11.2 m on the shared seed. From four shifted camp origins, the default control recovered in one or two taps; the right-side cases needed a visible reposition hop rather than passing through the slab. At 15 m on the manual controls, a tap is again minimum power and a hold increases it without a solver changing direction. | Retain. Keep precision drag, touch cancellation, no checkpoint, and the original Rapier route and fall rules. |
+
+Browser fixtures use real pointer, key and native touch events and a QA-only fixed-tick advance for comparable landings. Production does not export that advance. The test of “do strangers keep playing?” remains the [cold-player protocol](playtest.md): don't declare a breakout from automation. Spite from a fall starts at 12 m and the first payout may not buy a relic. That delay remains the next hypothesis, not a reason to lower fall costs without observing players.
+
+### Environment and character hill climb
+
+- Foundry gained layered, fastened furnace machinery and weathered wall joints; Frozen gained recessed, ice-streaked spillways. On the same seed, an independent matched 390/1280 review preferred the weathered pass to both the first detail pass and the 0.4 world. The first pass hid too much of the new detail off-axis. The retained background stays behind the playable silhouette. Glass, Crown and Summit world art were not redesigned. The isolated world fixture peaked at 42 draws and 22,288 triangles (0.4: 42 and 21,104); the new materials are generated at runtime and add no texture downloads.
+- The cover came from two ImageGen directions: a crouched mechanic on the railing and an upright mechanic against the shaft light. The standing image reads well on its own; the independent judge preferred the larger face and clear boot silhouettes of the crouch once both were in the actual 1280, 320 and 667 layouts. The runtime files are WebP at 40,560 B desktop and 22,370 B mobile. The fixed title, labels and menu remain live HTML, not lettering in the cover.
+- Nara's in-game model uses authored 3D meshes. A second pass lightened the face and separated her raised goggles from her eyes at phone scale. The actor-only native-input comparison preserved all 169 player snapshots and the same 3.4 m landing. Resting soles stay planted; the charge crouch, release, tuck, landing and reduced-motion cue remain distinct. No collision, save or replay-format migration was required.

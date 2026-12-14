@@ -29,12 +29,13 @@ test('initial guide switches input, returns after a weak jump, then stays out of
   test.skip(process.env.VITE_SPITEFALL_QA!=='1','Requires fixed-tick QA clock');
   await begin(page);
   const hint=page.getByRole('group',{name:'First jump guide'});
-  await expect(hint.getByText('Pull down, slightly left')).toBeVisible();
+  await expect(hint.getByText('Reach the first ledge')).toBeVisible();
+  await expect(hint.getByText('Click the tower or press Space to jump.',{exact:true})).toBeVisible();
   await page.keyboard.press('ArrowRight');
-  await expect(hint.getByText('Hold Space to charge',{exact:true})).toBeVisible();
-  await pull(page,0,14);
+  await expect(hint.getByText('Press Space to jump.',{exact:true})).toBeVisible();
+  await pull(page,0,32);
   await drive(page,3.7);
-  await expect(hint.getByText('Pull farther to charge up')).toBeVisible();
+  await expect(hint.getByText('Reach the first ledge')).toBeVisible();
   await pull(page,-36,140);
   await drive(page,3.7);
   await expect.poll(()=>page.evaluate(()=>(window as unknown as UXWindow).__spitefall.state.player.y)).toBeGreaterThan(3.2);

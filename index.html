@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#202426">
-  <meta name="description" content="Pilot MULE-07 through a brutalist 500-metre shaft. Every long fall earns Spite for your next climb.">
+  <meta name="description" content="Jump as Nara, a spring-boot mechanic climbing a 500-metre shaft. Long falls can pay for relics that change your next jump.">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="preload" as="image" type="image/webp" href="./art/field-cover.webp" media="(width > 600px)">
-  <link rel="preload" as="image" type="image/webp" href="./art/field-cover-mobile.webp" media="(width <= 600px)">
+  <link rel="preload" as="image" type="image/webp" href="./art/nara-cover.webp" media="(width > 600px)">
+  <link rel="preload" as="image" type="image/webp" href="./art/nara-cover-mobile.webp" media="(width <= 600px)">
   <link rel="stylesheet" href="./src/style.css">
   <title>Spitefall · Daily tower</title>
 </head>
@@ -40,8 +40,8 @@
         <noscript><p>Enable JavaScript to open the menu. Climbing requires WebGL2.</p></noscript>
       </div>
     </div>
-    <canvas id="shaft" tabindex="0" aria-label="Tower. Drag and release to launch. Use the arrow keys to aim and hold Space to charge." aria-describedby="shaft-controls"></canvas>
-    <p id="shaft-controls" class="sr">Aim with the arrows; hold and release Space to jump. Escape pauses. Tab opens the altar on a safe ledge.</p>
+    <canvas id="shaft" tabindex="0" aria-label="Tower. Click, tap, or press Space to jump." aria-describedby="shaft-controls"></canvas>
+    <p id="shaft-controls" class="sr">At the start, quick jumps aim toward a nearby ledge. Hold and release Space to set jump strength, or use the arrows to adjust aim. Escape pauses. Tab opens the altar on a safe ledge.</p>
     <section id="boot" aria-label="Loading Spitefall" tabindex="-1" hidden>
       <div class="boot-core">
         <svg class="boot-brand" aria-hidden="true"><use href="#wordmark"/></svg>
@@ -68,14 +68,14 @@
         <button type="button" class="icon" data-close aria-label="Close help"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cross"/></svg></button>
       </header>
       <div id="how-to">
-        <p>Pilot MULE-07 to the 500 m crown. Stay on its pedestal for two seconds to finish.</p>
+        <p>Take Nara to the 500 m crown. Stay on its pedestal for two seconds to finish.</p>
         <dl>
-          <dt>Launch</dt>
-          <dd><span class="back-tip">Pull down and slightly left to reach the first ledge on the right.</span><span class="forward-tip">Drag up and slightly right to reach the first ledge.</span> Release to launch.</dd>
-          <dt>Keyboard</dt>
-          <dd>Aim with <kbd>A</kbd> and <kbd>D</kbd> or the arrow keys. Hold <kbd>Space</kbd> to charge, then release. An overcharged spring wobbles.</dd>
+          <dt>Jump</dt>
+          <dd>Press <kbd>Space</kbd>, click the tower, or tap <b>Jump</b>. At the start, quick jumps aim toward a nearby ledge.</dd>
+          <dt>More control</dt>
+          <dd>Use the arrows or <kbd>A</kbd> and <kbd>D</kbd> to adjust aim. Hold and release <kbd>Space</kbd> or <b>Jump</b> to set the strength. Drag on the tower to aim manually. On touch, slide off Jump before releasing to cancel.</dd>
           <dt>Spite</dt>
-          <dd>Fall at least 12 m and settle on a ledge to earn Spite. Repeated falls through the same stretch pay less.</dd>
+          <dd>Falls of 12 m or more can earn Spite when you land. Repeated falls through the same stretch pay less.</dd>
           <dt>Altar</dt>
           <dd>Stand still on a flat ledge, then press <kbd>Tab</kbd> or tap Spite altar. Each relic has a drawback. Scrap one for half its price.</dd>
           <dt>Relics</dt>
@@ -96,7 +96,7 @@
       <div class="preferences">
         <label>Mute sound<input type="checkbox" id="sound-off"></label>
         <label>Reduce motion<input type="checkbox" id="reduce"></label>
-        <label>Aim in drag direction<input type="checkbox" id="aim-forward"></label>
+        <label>Drag aim follows your finger or mouse<input type="checkbox" id="aim-forward"></label>
         <label>Resolution<select id="quality"><option value="low">Low</option><option value="balanced" selected>Balanced</option><option value="native">Native</option></select></label>
       </div>
       <section id="run-only-settings" hidden>

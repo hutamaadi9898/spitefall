@@ -32,24 +32,22 @@ describe('First jump guidance',()=>{
   });
 
   it('helps again after a weak camp landing and stays hidden after settling on a ledge',()=>{
-    const {hud,card,guide}=rig();
+    const {card,guide}=rig();
     guide.update('camp',true,true);
     expect(card.hidden).toBe(false);
-    guide.launched(true,.15);
+    guide.launched(true);
     expect(card.hidden).toBe(true);
     guide.update('air',false,false);
     guide.update('camp',true,false);
     expect(card.hidden).toBe(true);
     guide.update('camp',true,true);
     expect(card.hidden).toBe(false);
-    expect(hud.dataset.guide).toBe('short');
-    guide.launched(true,1);
+    guide.launched(true);
     guide.update('ledge',true,true);
     guide.update('camp',true,true);
     expect(card.hidden).toBe(true);
     guide.reset();
     guide.update('camp',true,true);
     expect(card.hidden).toBe(false);
-    expect(hud.dataset.guide).toBe('learn');
   });
 });

@@ -69,28 +69,15 @@
   </div>
 
   <div id="hint" role="group" aria-label="First jump guide">
-    <svg class="guide-gesture" viewBox="0 0 34 36" aria-hidden="true" fill="none">
-      <circle cx="22" cy="6" r="3.2" stroke="currentColor" stroke-width="1.7"/>
-      <path d="M20.8 13 15 29m-5-9 5 9 9-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-    <svg class="guide-charge-icon" viewBox="0 0 34 36" aria-hidden="true" fill="none">
+    <svg class="guide-jump-icon" viewBox="0 0 34 36" aria-hidden="true" fill="none">
       <path d="M17 5v7m-7 0h14m-11 5h8l-8 5h8l-4 5v4m-8 0h16" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="round"/>
     </svg>
-    <div class="guide-copy" data-guide-input="pointer">
-      <strong class="guide-direction-back guide-learn">Pull down, slightly left</strong>
-      <strong class="guide-direction-forward guide-learn">Drag up, slightly right</strong>
-      <strong class="guide-short">Pull farther to charge up</strong>
-      <span class="guide-details">Release at full charge. <span class="guide-key-alt">Keyboard: hold <kbd>Space</kbd>.</span></span>
-    </div>
-    <div class="guide-copy" data-guide-input="keyboard">
-      <strong class="guide-learn">Hold <kbd>Space</kbd> to charge</strong>
-      <strong class="guide-short">Hold <kbd>Space</kbd> longer</strong>
-      <span class="guide-details">Aim with <kbd>←</kbd> <kbd>→</kbd>. Release at full charge.</span>
-    </div>
-    <div class="guide-copy" data-guide-input="touch">
-      <strong class="guide-learn">Hold Jump to charge</strong>
-      <strong class="guide-short">Hold Jump longer</strong>
-      <span class="guide-details">Aim with the arrows. Release at full charge.</span>
+    <div class="guide-copy">
+      <strong class="guide-up">Reach the first ledge</strong>
+      <strong class="guide-reposition">Hop clear of the ledge</strong>
+      <span class="guide-details" data-guide-input="pointer">Click the tower or press <kbd>Space</kbd> to jump.</span>
+      <span class="guide-details" data-guide-input="keyboard">Press <kbd>Space</kbd> to jump.</span>
+      <span class="guide-details" data-guide-input="touch">Tap <b>Jump</b>.</span>
     </div>
   </div>
 
@@ -111,10 +98,11 @@
     </div>
     <div>
       <button id="touch-active" type="button" aria-label="Use active relic">Relic</button>
-      <button id="touch-charge" type="button" aria-label="Hold to charge and release to jump">
+      <button id="touch-charge" type="button" aria-describedby="touch-jump-controls">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 6 6-3 3 3 3-6 6-6-6 3-3-3-3 6-6Z"/></svg>
         <span>Jump</span>
       </button>
+      <span id="touch-jump-controls" class="sr">Tap for a quick jump. Hold and release to set the strength.</span>
     </div>
   </div>
 </footer>

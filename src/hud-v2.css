@@ -216,22 +216,19 @@
 }
 #hud.spite-hud:has(#charge:not([value="0"])) #hint,
 #hud.spite-hud:is([data-launch="charging"],[data-launch="overcharge"]) #hint {visibility:hidden}
-#hud.spite-hud #hint :is(.guide-gesture,.guide-charge-icon) {width:27px;flex:none;color:var(--hud-highlight)}
-#hud.spite-hud #hint :is(.guide-copy,.guide-short,.guide-charge-icon,.guide-direction-forward) {display:none}
+#hud.spite-hud #hint .guide-jump-icon {width:24px;flex:none;color:var(--hud-highlight)}
+#hud.spite-hud #hint .guide-copy {display:grid;gap:3px}
+#hud.spite-hud #hint .guide-copy strong {color:var(--hud-ink);font:700 1.11rem/1.08 var(--display)}
+#hud.spite-hud #hint .guide-reposition,
+#hud.spite-hud[data-aim-mode="recovery"] #hint .guide-up {display:none}
+#hud.spite-hud[data-aim-mode="recovery"] #hint .guide-reposition {display:block}
+#hud.spite-hud #hint .guide-details {display:none;color:var(--hud-muted);font-size:.8rem;line-height:1.26}
 #hud.spite-hud:not([data-input]) #hint [data-guide-input="pointer"],
 #hud.spite-hud[data-input="pointer"] #hint [data-guide-input="pointer"],
 #hud.spite-hud[data-input="keyboard"] #hint [data-guide-input="keyboard"],
-#hud.spite-hud[data-input="touch"] #hint [data-guide-input="touch"] {display:grid;gap:3px}
-#hud.spite-hud:is([data-input="keyboard"],[data-input="touch"]) #hint .guide-gesture {display:none}
-#hud.spite-hud:is([data-input="keyboard"],[data-input="touch"]) #hint .guide-charge-icon {display:block}
-main:has(#aim-forward:checked) #hud.spite-hud #hint .guide-direction-back {display:none}
-main:has(#aim-forward:checked) #hud.spite-hud:not([data-guide="short"]) #hint .guide-direction-forward {display:block}
-main:has(#aim-forward:checked) #hud.spite-hud #hint .guide-gesture {transform:rotate(180deg)}
-#hud.spite-hud[data-guide="short"] #hint .guide-learn {display:none}
-#hud.spite-hud[data-guide="short"] #hint .guide-short {display:block}
-#hud.spite-hud #hint .guide-copy strong {color:var(--hud-ink);font:700 1.11rem/1.08 var(--display);text-wrap:pretty}
-#hud.spite-hud #hint .guide-details {color:var(--hud-muted);font-size:.8rem;line-height:1.26}
+#hud.spite-hud[data-input="touch"] #hint [data-guide-input="touch"] {display:block}
 #hud.spite-hud #hint .guide-copy kbd {padding-inline:3px;color:var(--hud-highlight)}
+main:has(#hud.spite-hud[data-flight="ready"]) #shaft:not(:active) {cursor:pointer}
 
 #hud.spite-hud .hud-charge {
   display:none;
@@ -280,7 +277,7 @@ main:has(#aim-forward:checked) #hud.spite-hud #hint .guide-gesture {transform:ro
   #hud.spite-hud .hud-console {gap:8px}
   #hud.spite-hud .hud-rack {gap:6px;padding:8px}
   #hud.spite-hud #hint {padding:5px 8px}
-  #hud.spite-hud #hint :is(.guide-gesture,.guide-charge-icon) {width:23px}
+  #hud.spite-hud #hint .guide-jump-icon {width:23px}
   #hud.spite-hud #hint .guide-details {font-size:.75rem}
   #hud.spite-hud :is(#altar-open,#replay-open) kbd {display:none}
   #hud.spite-hud #replay-open {font-size:.89rem;gap:3px;padding-inline:6px}
@@ -326,7 +323,7 @@ main:has(#aim-forward:checked) #hud.spite-hud #hint .guide-gesture {transform:ro
   #hud.spite-hud .hud-rack {padding-block:6px}
   #hud.spite-hud #hint,#hud.spite-hud .hud-charge {justify-self:center}
   #hud.spite-hud #hint {padding:5px 8px}
-  #hud.spite-hud #hint :is(.guide-gesture,.guide-charge-icon) {width:21px}
+  #hud.spite-hud #hint .guide-jump-icon {width:21px}
   #hud.spite-hud #hint .guide-copy strong {font-size:1.02rem}
 }
 @media (max-height:500px) and (min-width:540px) and (pointer:coarse),(max-height:500px) and (min-width:540px) and (any-pointer:coarse) {

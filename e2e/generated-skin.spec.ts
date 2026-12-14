@@ -1,8 +1,8 @@
 import {expect,test} from '@playwright/test';
 
 for(const [width,height,touch,poster] of [
-  [1280,720,false,'field-cover.webp'],
-  [320,568,true,'field-cover-mobile.webp'],
+  [1280,720,false,'nara-cover.webp'],
+  [320,568,true,'nara-cover-mobile.webp'],
 ] as const){
   test('generated game skin loads on demand at '+width+'px',async({browser,baseURL})=>{
     const ctx=await browser.newContext({

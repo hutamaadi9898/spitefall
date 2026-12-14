@@ -1,6 +1,7 @@
 import './cover.css';
 import './panels.css';
 import {createLaunchGuide} from './launch-guide';
+import {aimStep,aimRepeatDelay,aimRepeatInterval,aimRepeatScale,defaultTapPower,dragDeadZone,heldJumpPower,jumpPreset,starterAssistHeight} from './jump-controls';
 import {relicIcon} from './relicArt';
 import {createFoley} from './foley';
 import {FallRecorder, FallClip, capture, downloadBlob, type Pose} from './replay';
@@ -46,7 +47,12 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   let replay:FallClip|null=null,replaying=false,replayRunning=false,elapsedReplay=0,exporter:MediaRecorder|null=null,exportSequence=0;
   let won=false,started=false,elapsed=0,stopTime=0,summitTime=0,ticks=0,acc=0;
   let startedKey=false,chargeStart=0,heldSeconds=0,aim=.27,charge=0,aiming=0,resetHold=0;
-  let drag:{id:number,x:number,y:number}|null=null;
+  let drag:{id:number,x:number,y:number,moved:boolean,initialAim:number,deadZone:number}|null=null;
+  let aimedFrom=-1,aimedX=0,aimedTo=-1,quickPower=defaultTapPower,steered=false,buttonPower=defaultTapPower;
+  let steerDirection=0,nextSteer=0,steerSteps=0,manualHintShown=false;
+  let aimMode:'starter'|'recovery'|'manual'='starter';
+  type JumpInput='keyboard'|'touch'|'button';
+  let jumpInput:JumpInput|null=null;
   let lastMilestone=0,receiptUntil=0,statsTick=0,lastGate: string|undefined, gateCooldown=0,lastStorm='';
   const collected=new Set<string>();
   let shards=platforms.filter(p=>p.shard);
@@ -80,8 +86,9 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   };
   function resetInput(){
     const activeDrag=drag;drag=null;
+    if(activeDrag)aim=activeDrag.initialAim;
     if(activeDrag&&canvas.hasPointerCapture(activeDrag.id))canvas.releasePointerCapture(activeDrag.id);
-    keys.clear();aiming=0;startedKey=false;chargeStart=0;heldSeconds=0;resetHold=0;charge=0;
+    keys.clear();aiming=0;steerDirection=0;nextSteer=0;steerSteps=0;startedKey=false;jumpInput=null;chargeStart=0;heldSeconds=0;resetHold=0;charge=0;
   }
   const dialog=(id:string)=>$<HTMLDialogElement>(id);
   function showDialog(id:string){
@@ -105,17 +112,38 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     dialogObserver.observe(d,{attributes:true,attributeFilter:['open']});
   });
   function canPlay(){return !menuPaused&&!resetting&&!won&&!replaying&&!dialogOpen()&&!document.hidden}
+  function refreshAim(p=physics.player()){
+    if(!p.grounded||!p.canLaunch||p.platformIndex<0||startedKey||drag)return;
+    if(aimedFrom===p.platformIndex&&(steered||(!physics.hidden.has(aimedTo)&&Math.abs(p.x-aimedX)<.18)))return;
+    const next=jumpPreset(platforms,p.platformIndex,p.x,physics.hidden,world.planJump);
+    if(next.angle!==null){aim=next.angle;steered=false}
+    quickPower=next.quick;
+    aimMode=next.angle===null?'manual':next.to<0&&platforms[p.platformIndex]?.id==='camp'?'recovery':'starter';
+    const hud=$('hud');
+    if(hud.dataset.aimMode!==aimMode)hud.dataset.aimMode=aimMode;
+    aimedFrom=p.platformIndex;aimedX=p.x;aimedTo=next.to;
+  }
+  function moveAim(direction:number,scale=1){
+    const p=physics.player();
+    if(!canPlay()||drag||(!p.canLaunch&&!eco.canCeilingLaunch&&!eco.equipped.some(r=>r.active)))return;
+    refreshAim(p);
+    aim=clamp(aim+direction*aimStep*scale,-maxAngle,maxAngle);
+    steered=true;
+  }
+  function starterPower(){return quickPower}
   function launch(){
     if(!canPlay()||charge<=0)return;
     const p=physics.player();
     const mods=eco.mods(p.surface,charge);
     const useCharge=Math.max(charge,mods.minCharge??ctrl.minChargeRatio,mods.freeCharge?1:0);
     const fromCamp=platforms[p.platformIndex]?.id==='camp';
-    if(physics.launch(aim+mods.wobble,useCharge,{...mods,ceiling:eco.canCeilingLaunch})){
+    const wobble=useCharge>1&&heldSeconds>0?.012*Math.sin(heldSeconds*35):0;
+    if(physics.launch(aim+mods.wobble+wobble,useCharge,{...mods,ceiling:eco.canCeilingLaunch})){
       started=true;
       eco.launched(useCharge,useCharge>1);
       foley.launch(Math.min(useCharge,1));
-      launchGuide.launched(fromCamp,useCharge);
+      launchGuide.launched(fromCamp);
+      aimedFrom=-1;steered=false;
     }
   }
   function applyEffect(e:ReturnType<typeof eco.trigger>){
@@ -134,23 +162,25 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     if(e)applyEffect(e);
     else showToast('No active relic ready.',1.4);
   }
-  function prepare(){
+  function prepare(input:JumpInput){
     if(!canPlay()||!(physics.player().canLaunch||eco.canCeilingLaunch)||drag||startedKey)return;
-    foley.unlock();startedKey=true;chargeStart=performance.now();heldSeconds=0;charge=ctrl.minChargeRatio;
+    refreshAim();foley.unlock();startedKey=true;jumpInput=input;chargeStart=performance.now();heldSeconds=0;buttonPower=starterPower();charge=buttonPower;
   }
   function chargeRatio(){
     heldSeconds=Math.max(0,(performance.now()-chargeStart)/1000);
     const m=eco.mods(physics.player().surface,charge);
-    return heldSeconds>=ctrl.overchargeStartSeconds?1.1:m.freeCharge?1:clamp(heldSeconds/(m.chargeTime||ctrl.fullChargeSeconds),.15,1);
+    const power=heldJumpPower(heldSeconds,buttonPower,m.chargeTime||ctrl.fullChargeSeconds,ctrl.overchargeStartSeconds);
+    return m.freeCharge&&power<=1?1:power;
   }
-  function release(){
-    if(!startedKey)return;
-    charge=chargeRatio();startedKey=false;launch();charge=0;heldSeconds=0;chargeStart=0;
+  function release(input:JumpInput){
+    if(!startedKey||jumpInput!==input)return;
+    charge=chargeRatio();startedKey=false;jumpInput=null;launch();charge=0;heldSeconds=0;chargeStart=0;
   }
   function dragMove(event:PointerEvent){
     if(event.pointerId!==drag?.id)return;
     const sx=event.clientX-drag.x,sy=event.clientY-drag.y,d=prefs.forward?1:-1;
-    if(Math.hypot(sx,sy)<8){charge=0;return}
+    if(Math.hypot(sx,sy)<drag.deadZone){aim=drag.initialAim;charge=drag.moved?0:starterPower();return}
+    drag.moved=true;
     aim=clamp(Math.atan2(d*sx,-d*sy),-maxAngle,maxAngle);
     charge=clamp(Math.hypot(sx,sy)/Math.min(145,Math.max(110,innerHeight*.26)),.15,1);
   }
@@ -158,17 +188,21 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     if(!canPlay()||drag||startedKey||!(physics.player().canLaunch||eco.canCeilingLaunch)||event.button!==0)return;
     launchGuide.input(event.pointerType==='touch'?'touch':'pointer');
     event.preventDefault();foley.unlock();canvas.focus({preventScroll:true});
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY};charge=0;
+    refreshAim();
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false,initialAim:aim,deadZone:event.pointerType==='touch'?16:dragDeadZone};charge=starterPower();
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove',dragMove);
   canvas.addEventListener('pointerup',event=>{
     if(event.pointerId!==drag?.id)return;
-    dragMove(event);drag=null;launch();charge=0;
+    dragMove(event);
+    const initial=drag.initialAim;
+    drag=null;launch();charge=0;
+    if(aimedFrom>=0)aim=initial;
     if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
   });
   for(const event of ['lostpointercapture','pointercancel'])canvas.addEventListener(event,e=>{
-    if((e as PointerEvent).pointerId===drag?.id){drag=null;charge=0}
+    if((e as PointerEvent).pointerId===drag?.id&&drag){aim=drag.initialAim;drag=null;charge=0}
   });
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{if(e.button===2){e.preventDefault();active()}});
@@ -197,27 +231,50 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     if(aimKeys.has(e.code)||['Space','KeyE','ShiftLeft','KeyR'].includes(e.code))e.preventDefault();
     keys.add(e.code);
     if(e.repeat)return;
-    if(e.code==='Space')prepare();
+    if(e.code==='Space')prepare('keyboard');
+    if(aimKeys.has(e.code)){
+      const direction=e.code==='KeyA'||e.code==='ArrowLeft'?-1:1;
+      moveAim(direction);steerDirection=direction;nextSteer=aimRepeatDelay;steerSteps=0;
+    }
     if(e.code==='KeyE'||e.code==='ShiftLeft')active();
     if(e.code==='KeyV')viewReplay();
   });
   window.addEventListener('keyup',e=>{
     keys.delete(e.code);
-    if(e.code==='Space'&&startedKey){e.preventDefault();release()}
+    if(e.code==='Space'&&jumpInput==='keyboard'){e.preventDefault();release('keyboard')}
     if(e.code==='KeyR')resetHold=0;
   });
   function hold(id:string,start:()=>void,end:()=>void,cancel:()=>void=end){
     const e=$(id);if(!e)return;
     let pointer=-1;
     e.addEventListener('pointerdown',ev=>{if(ev.button!==0||pointer>=0)return;ev.preventDefault();pointer=ev.pointerId;launchGuide.input('touch');e.setPointerCapture(pointer);start()});
-    e.addEventListener('pointerup',ev=>{if(ev.pointerId!==pointer)return;pointer=-1;end()});
+    e.addEventListener('pointerup',ev=>{
+      if(ev.pointerId!==pointer)return;
+      pointer=-1;
+      if(id==='touch-charge'){
+        const r=e.getBoundingClientRect(),slop=12;
+        if(ev.clientX<r.left-slop||ev.clientX>r.right+slop||ev.clientY<r.top-slop||ev.clientY>r.bottom+slop){cancel();return}
+      }
+      end();
+    });
     for(const name of ['pointercancel','lostpointercapture'])e.addEventListener(name,ev=>{
       if((ev as PointerEvent).pointerId===pointer){pointer=-1;cancel()}
     });
   }
-  hold('touch-left',()=>{aiming=-1},()=>{aiming=0});
-  hold('touch-right',()=>{aiming=1},()=>{aiming=0});
-  hold('touch-charge',prepare,release,()=>{startedKey=false;charge=0;heldSeconds=0});
+  const setTouchAim=(direction:number)=>{
+    aiming=direction;steerDirection=direction;nextSteer=aimRepeatDelay;steerSteps=0;
+    if(direction)moveAim(direction);
+  };
+  hold('touch-left',()=>setTouchAim(-1),()=>{if(aiming<0)setTouchAim(0)});
+  hold('touch-right',()=>setTouchAim(1),()=>{if(aiming>0)setTouchAim(0)});
+  hold('touch-charge',()=>prepare('touch'),()=>release('touch'),()=>{
+    if(jumpInput==='touch'){jumpInput=null;startedKey=false;charge=0;heldSeconds=0}
+  });
+  for(const [id,run] of [
+    ['touch-left',()=>moveAim(-1)],['touch-right',()=>moveAim(1)],['touch-charge',()=>{prepare('button');release('button')}]
+  ] as const){
+    $(id)?.addEventListener('click',event=>{if(event.detail===0)run()});
+  }
   ui('touch-active',active);
 
   function buildSockets(){
@@ -282,7 +339,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   function identityReset(feedback=true){
     eco=new RunEconomy(seed,platforms);recorder.clear();replay=null;
     won=false;started=false;elapsed=0;summitTime=0;ticks=0;acc=0;
-    lastMilestone=0;stopTime=0;aim=.27;collected.clear();lastGate=undefined;gateCooldown=0;lastStorm='';
+    lastMilestone=0;stopTime=0;aim=.27;aimedFrom=-1;aimedX=0;aimedTo=-1;quickPower=defaultTapPower;steered=false;manualHintShown=false;collected.clear();lastGate=undefined;gateCooldown=0;lastStorm='';
     traceCount=0;traceAt=0;lastTrace=-1;
     launchGuide.reset();Object.assign(previous,physics.player());buildSockets();hud(physics.player());
     clearTimeout(toastTimer);receiptUntil=0;visible('toast',false);
@@ -437,7 +494,11 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     const jump=$<HTMLButtonElement>('touch-charge');
     if(jump)jump.disabled=!(startedKey||p.canLaunch||eco.canCeilingLaunch);
     const hud=$('hud');
+    refreshAim(p);
     const support=platforms[p.platformIndex];
+    if(!manualHintShown&&started&&support&&support.y>=starterAssistHeight&&p.settled){
+      manualHintShown=showToast('Aim with arrows. Hold Jump or Space for power.',3.2);
+    }
     launchGuide.update(support?.id==='camp'?'camp':support&&support.y>1?'ledge':'air',p.grounded&&p.canLaunch,p.settled);
     const falling=!p.grounded&&p.vy< -4&&eco.drop>=4;
     const flight=p.canLaunch?'ready':falling?'falling':p.grounded?'settling':'airborne';
@@ -451,7 +512,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     const p=physics.player(),h=$('hud');
     const status=charge>1?'overcharge':charge>0?'charging':p.canLaunch?'ready':'locked';
     if(h.dataset.launch!==status)h.dataset.launch=status;
-    set('charge-message',charge>1?'Overcharged':charge>=.98?'Release':charge>0?'Charging':'Jump charge');
+    set('charge-message',charge>1?'Overcharged':charge>=.98?'Release':charge>0?'Release to jump':'Jump charge');
     const meter=$<HTMLProgressElement>('charge');
     if(meter){meter.value=clamp(charge,0,1);meter.classList.toggle('overcharge',charge>1)}
   }
@@ -461,10 +522,15 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     const p0=physics.player();
     const mods=eco.mods(p0.surface,charge);
     const intent=aiming+(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-    if(!drag&&intent)aim=clamp(aim+intent*1.76*dt,-maxAngle,maxAngle);
+    if(!intent){steerDirection=0;nextSteer=0;steerSteps=0}
+    else{
+      const direction=Math.sign(intent);
+      if(steerDirection!==direction){steerDirection=direction;nextSteer=aimRepeatDelay;steerSteps=0}
+      nextSteer-=dt;
+      while(nextSteer<=0){moveAim(direction,aimRepeatScale(++steerSteps,aimMode==='manual'));nextSteer+=aimRepeatInterval}
+    }
     if(startedKey){
       charge=chargeRatio();
-      if(charge>1)aim=clamp(aim+Math.sin(heldSeconds*35)*.001,-maxAngle,maxAngle);
     }
     if(keys.has('KeyR')){
       resetHold+=dt;
@@ -565,10 +631,13 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
       const angle=Math.atan2(Math.sin(p.rot-previous.rot),Math.cos(p.rot-previous.rot));
       pose={...p,x:previous.x+(p.x-previous.x)*a,y:previous.y+(p.y-previous.y)*a,rot:previous.rot+angle*a};
     }
+    if(!replaying)refreshAim(p);
     const mods=eco.mods(p.surface,includeCharge);
     const closeGate=world.gates.find(g=>Math.abs(g.y-pose.y)<18);
     const weather=climate(weathers[world.biomeFor(p.y)]??'',ticks*step,p);
-    renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,includeCharge))*(mods.speed??1)*(includeCharge>1?1.1:1),charge:includeCharge,aim,preview:!replaying&&p.grounded&&includeCharge>0&&!mods.hideTrajectory,reduce:reduced(),quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
+    const idlePreview=!replaying&&p.grounded&&p.canLaunch&&!includeCharge&&!drag&&(p.y<starterAssistHeight||steered);
+    const previewPower=idlePreview?quickPower:includeCharge;
+    renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,previewPower))*(mods.speed??1)*(previewPower>1?1.1:1),charge:includeCharge,aim,previewHint:idlePreview,preview:!replaying&&p.grounded&&(idlePreview||includeCharge>0)&&!mods.hideTrajectory,reduce:reduced(),quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
     foley.update(p.vy,charge,!canSim());
     paintCharge();
     const moving=canSim()||(replaying&&replayRunning);
@@ -617,7 +686,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     seedHud();identityReset(false);
   }
   const report={
-    get state(){const p=physics.player();return {mode:mode(),ticks,elapsed,player:{...p},peak:eco.peak,spite:eco.spite,seed,won,replayFrames:replay?.length??0,canAltar:p.safe,charge,equipped:eco.equipped.map(r=>r.id),settled:p.settled}},
+    get state(){const p=physics.player();return {mode:mode(),ticks,elapsed,player:{...p},peak:eco.peak,spite:eco.spite,seed,won,replayFrames:replay?.length??0,canAltar:p.safe,charge,aim,quickPower,aimedTo,equipped:eco.equipped.map(r=>r.id),settled:p.settled}},
     get stats(){return {...renderer.stats(),fixedDt:step}}
   };
   Object.defineProperty(window,'__spitefall',{value:report});

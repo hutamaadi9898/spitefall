@@ -1,8 +1,8 @@
 # Spitefall
 
-![Spitefall field-print key art showing the MULE-07 salvage crawler](public/art/field-cover.webp)
+![Nara in orange workwear and spring boots overlooking a climb](public/art/nara-cover.webp)
 
-Pilot MULE-07, a spring-legged salvage crawler, up a 500-metre brutalist shaft. Falling is your currency: bank **Spite**, spend it on double-edged relics, then climb again with different physics.
+Join Nara, a mechanic in spring boots, on a climb up a 500-metre industrial shaft. Big falls can earn **Spite**. Spend it on double-edged relics, then climb again with different physics.
 
 ## Play locally
 
@@ -15,9 +15,13 @@ npm run dev
 
 Open the URL printed by Vite. Pick the daily or a custom tower on the title screen. The engine starts only after you choose a run. Press **Esc** or tap **Pause** to return to the title without losing the current run in this tab. Starting a replacement run asks first. The Pilot Log remembers your best altitude per seed in this browser.
 
-Pull down and slightly left, then release to aim for the first ledge on the right. On keyboard, use **A/D** or **←/→** to aim and hold **Space** to charge. **E** or right-click fires a relic. On a safe ledge, open the **Altar** with its button or Tab from the playfield. **V** opens an available fall replay. Hold **R** to reset to Base Camp, losing the current build but not your recorded altitude for the seed.
+Click the tower, tap **Jump**, or press **Space**. Below **15 m**, quick jumps aim toward a nearby ledge. If you're directly under the first ledge, a short sideways hop clears the overhang first. The dotted lead previews direction; it doesn't promise a landing.
 
-Use the on-screen controls on touch devices. The first-jump guide adapts to mouse, keyboard or touch and returns if your opening jump sends you back to Base Camp. The game requires WebGL2. Daily towers switch at UTC midnight; add `?seed=YOUR_SEED` for a custom tower you can share. No sign-in or network leaderboard is required.
+At **15 m** and above, there is no target assist. Tap **A/D** or **←/→** (the two arrows on touch) to adjust aim. Hold and release **Space** or **Jump** to set power. You can still drag and release for precise aim and power anywhere. Holding at full power for too long can overcharge the spring.
+
+Press **E** or right-click to fire an active relic. From a safe ledge, press **Tab** or click **Spite altar**. Press **V** to replay a qualifying fall, or hold **R** to restart the run without deleting your best altitude. The game needs WebGL2. Daily towers switch at UTC midnight; add `?seed=YOUR_SEED` to share a custom tower. No sign-in or network leaderboard is required.
+
+The [cold-playtest protocol](docs/playtest.md) defines the evidence needed before promoting this build to a wider audience.
 
 ## Verify and package
 

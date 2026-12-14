@@ -27,6 +27,7 @@ type Options = {
   gate?: {x:number,y:number,name:string} | null
   tilt?: number
   previewSpeed?: number
+  previewHint?: boolean
   gravity?: number
 }
 
@@ -286,6 +287,92 @@ function wallMap() {
   return canvasMap(c)
 }
 
+function structuralPatina() {
+  const c=painter(128,256), random=noise(2704)
+  const wash=c.createLinearGradient(0,0,128,0)
+  wash.addColorStop(0,'#817c78')
+  wash.addColorStop(.032,'#aaa6a3')
+  wash.addColorStop(.064,'#d5d0ca')
+  wash.addColorStop(.28,'#c8c2bf')
+  wash.addColorStop(.70,'#c3beba')
+  wash.addColorStop(.96,'#9b9898')
+  wash.addColorStop(1,'#817e80')
+  c.fillStyle=wash
+  c.fillRect(0,0,128,256)
+  for(let i=0;i<42;i++){
+    const x=random()*128,y=random()*256,w=4+random()*27,h=10+random()*57
+    c.save()
+    c.translate(x,y)
+    c.scale(w,h)
+    const stain=c.createRadialGradient(0,0,.09,0,0,1)
+    stain.addColorStop(0,i%4===0?'#ece2d168':'#534d4871')
+    stain.addColorStop(.54,i%4===0?'#e9dfca22':'#594f4b30')
+    stain.addColorStop(1,'#776a6500')
+    c.fillStyle=stain
+    c.fillRect(-1,-1,2,2)
+    c.restore()
+  }
+  for(let i=0;i<655;i++){
+    const x=random()*128,y=random()*256,w=.3+random()*2.1
+    c.fillStyle=i%3===0?'#fef2df37':'#382e2e24'
+    c.fillRect(x,y,w,(1+random()*18)*(i%5===0?3:.14))
+  }
+  for(const y of [61,169]){
+    c.fillStyle='#33282d50'
+    c.fillRect(0,y,128,2.1)
+    c.fillStyle='#e8dacc54'
+    c.fillRect(0,y+2.2,128,.8)
+    for(const x of [7,116]){
+      c.fillStyle='#554b48c9'
+      c.beginPath()
+      c.arc(x,y-3.4,1.31,0,tau)
+      c.fill()
+      c.fillStyle='#f2e0c26c'
+      c.fillRect(x-.69,y-2.74,1.35,.49)
+    }
+  }
+  return canvasMap(c)
+}
+
+function runoffMap() {
+  const c=painter(128,256), random=noise(744)
+  const bed=c.createLinearGradient(0,0,128,0)
+  bed.addColorStop(0,'#91b9ca00')
+  bed.addColorStop(.12,'#60889935')
+  bed.addColorStop(.32,'#8fbdcb87')
+  bed.addColorStop(.53,'#9ac8cfb0')
+  bed.addColorStop(.76,'#779caf80')
+  bed.addColorStop(1,'#62899f00')
+  c.fillStyle=bed
+  c.fillRect(0,0,128,256)
+  for(let i=0;i<76;i++){
+    const x=15+random()*105, y=random()*256
+    const h=13+random()*180,w=.1+random()*1.8
+    const thread=c.createLinearGradient(x,y,x+1,y+h)
+    const ice=i%3===0?'#d3e6e1':'#759bae'
+    thread.addColorStop(0,ice+'00')
+    thread.addColorStop(.17,ice+'ad')
+    thread.addColorStop(.64,ice+'6b')
+    thread.addColorStop(1,ice+'00')
+    c.fillStyle=thread
+    c.beginPath()
+    c.moveTo(x,y)
+    c.lineTo(x+w,y)
+    c.lineTo(x+w*.45+Math.sin(i)*2,y+h)
+    c.lineTo(x+Math.sin(i)*2,y+h)
+    c.fill()
+  }
+  const cap=c.createLinearGradient(0,0,0,256)
+  cap.addColorStop(0,'#00000000')
+  cap.addColorStop(.14,'#000000ff')
+  cap.addColorStop(.79,'#000000ff')
+  cap.addColorStop(1,'#00000000')
+  c.globalCompositeOperation='destination-in'
+  c.fillStyle=cap
+  c.fillRect(0,0,128,256)
+  return canvasMap(c)
+}
+
 function skyMap() {
   const c=painter(512,512)
   const g=c.createLinearGradient(0,0,0,512)
@@ -422,6 +509,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   }
   const finish=wallMap()
   const depth=batch(new T.MeshLambertMaterial({map:finish}),680)
+  const outerSkin=batch(new T.MeshLambertMaterial({map:structuralPatina()}),160)
   const holes=batch(new T.MeshBasicMaterial({color:0x9b8973}),196)
   const frame=batch(new T.MeshStandardMaterial({roughness:.74}),700)
   const lights=batch(new T.MeshBasicMaterial(),480)
@@ -444,7 +532,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     badges.push(m)
     return m
   }
-  const hint=plaque('DRAG TO LAUNCH',0,-1.15,1.37,5.45,.94,true)
+  const hint=plaque('BASE CAMP',0,-1.15,1.37,5.45,.94)
   for(let i=1;i<=10;i++)plaque(i*50+'M',i%2?8.7:-8.7,i*50+1,-9.05,5.35,.45)
   const base=platforms.find(p=>Math.abs(p.y)<.5)
   const baseX=base?.x??0
@@ -456,7 +544,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   scene.add(vent)
   const region=(y:number)=>clamp(Math.floor(y/125),0,3)
   function industry(row:number) {
-    depth.count=holes.count=0
+    depth.count=holes.count=outerSkin.count=0
     for(let i=row-4;i<=row+4;i++){
       const y=i*15, zone=region(y)
       if(zone===0){
@@ -468,7 +556,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
           for(let j=0;j<3;j++){
             const x=side*(2.8+j*8.3)
             const z=-16-j*5
-            part(depth,x,y+7.5,z,3.7+j*.43,15.04,2.4,0x413638)
+            part(j===0?outerSkin:depth,x,y+7.5,z,3.7+j*.43,15.04,2.4,0x413638)
             part(depth,x+side*1.1,y+7.5,z+1.29,.27,15.04,.35,0x281f25)
             part(depth,x-side*1.54,y+7.5,z+1.25,.085,14.98,.14,0x9f724a)
             part(depth,x-side*2.9,y+7.5,z-.2,.45,16.2,.44,0x45413d,side*(i%2?.32:-.32))
@@ -598,6 +686,62 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   }
   const middle=batch(new T.MeshLambertMaterial({map:finish}),580)
   const conduits=batch(new T.MeshStandardMaterial({color:0xeadac7,roughness:.66,metalness:.18}),172,new T.CylinderGeometry(.5,.5,1,8))
+  const runoff=batch(new T.MeshLambertMaterial({map:runoffMap(),color:0x9bbdc6,transparent:true,depthWrite:false,opacity:.78}),6,new T.PlaneGeometry(1,1))
+  runoff.renderOrder=1
+  function mechanical(row:number){
+    runoff.count=0
+    for(const level of [0,4,7]){
+      if(Math.abs(row-level)>3)continue
+      const y=level*15+6.35
+      const x=level===0?7.19:level===4?-6.78:8.2
+      const side=Math.sign(x),z=level===4?-11.94:-11.48
+      part(middle,x,y,z-.72,3.46,6.58,1.95,0x4d3932)
+      part(middle,x,y,z+.29,2.81,5.78,.13,0x352c2c)
+      part(middle,x,y+.27,z+.43,1.97,3.01,.28,0x4b3a33)
+      for(const j of [-1,1]){
+        part(middle,x+j*1.33,y,z+.42,.12,5.3,.18,0x8b6d50)
+        part(middle,x+j*1.40,y-.19,z+.44,.17,1.29,.22,0x62483d)
+        part(conduits,x+j*1.06,y+1.06,z+.62,.43,3.1,.43,0x90705a,-j*.32)
+        part(conduits,x+j*1.51,y+.34,z+.62,.65,.23,.65,0x796157,-j*.32)
+        part(conduits,x+j*.57,y-2.25,z+.63,.45,4.41,.45,0x6e5246)
+        part(conduits,x+j*.57,y-2.31,z+.64,.68,.31,.69,0x927662)
+        for(const h of [-2.21,2.15])part(middle,x+j*1.22,y+h,z+.49,.135,.135,.15,0x977f69)
+        part(middle,x+j*.83,y+2.43,z+.63,.62,.084,.19,0x725e4e,j*.42)
+      }
+      for(let j=0;j<8;j++){
+        const tx=x-.81+j*.234
+        part(middle,tx,y+.28,z+.60,j===2||j===5?.115:.081,2.61,.14,j%3===0?0x846449:0x73553f)
+        if(j%2===1)part(middle,tx-.10,y-.46-j*.16,z+.56,.032,.92,.048,0xa17048)
+      }
+      part(middle,x-side*.64,y+2.09,z+.48,.94,.39,.09,0x796958)
+      part(middle,x-side*.64,y+2.195,z+.535,.64,.038,.07,0xab8e6e)
+      part(middle,x+side*1.92,y-1.32,z-.55,.32,3.82,.54,0x3e332d,side*.54)
+    }
+    for(const level of [9,12,14,15]){
+      if(Math.abs(row-level)>3)continue
+      const y=level*15+6.1
+      const x=level===12?-5.65:level===15?-7.05:6.72
+      const z=level===12?-10.05:-10.59-(level%3)*.51
+      const s=Math.sign(x),h=level===12?17.7:10.5
+      part(middle,x,y,z-1.62,3.08,h,2.05,0x293f48,s*.05)
+      part(middle,x+s*1.42,y,z-.35,.36,h,.74,0x435c63,s*.05)
+      part(middle,x-s*1.35,y+1,z-.88,.28,h*.72,.46,0x52717b,s*.05)
+      part(middle,x,y+h*.5-.61,z-.88,2.96,1.12,.78,0x415860,s*.05)
+      part(middle,x,y+h*.5-.95,z-.43,2.35,.52,.20,0x26383f,s*.04)
+      part(conduits,x+s*1.13,y+1.24,z,.39,h*.85,.39,0x71828a,s*.04)
+      for(const j of [-1,1]){
+        part(conduits,x+s*1.13,y+j*(h*.28),z,.565,.29,.55,0x8a9ca5,s*.04)
+        part(middle,x+j*.8,y+h*.41,z-.33,.24,.90,.32,0x5d7c87)
+      }
+      if(level===12){
+        part(middle,x+s*.62,y+1.6,z-.35,.86,h*.54,.22,0x2c444d,s*.044)
+        part(middle,x-s*.35,y+.52,z-.43,.12,h*.92,.21,0x7391a0,s*.072)
+        part(middle,x-s*.63,y+2.2,z-.54,.19,h*.62,.17,0x507787,s*.042)
+      }
+      part(runoff,x-s*.38,y-.3,z-.265,level===12?2.51:2.12,h*.96,1,level===12?0xb4d2d3:0xadc6c9,s*.035)
+    }
+    flush(runoff)
+  }
   function shaft(row:number) {
     middle.count=conduits.count=0
     for(const s of [-1,1]) {
@@ -609,7 +753,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
         const beam=[0x342d2d,0x303c45,0x423440,0x46545e][zone]
         const accent=[0x70482e,0x536575,0x6b4e45,0x74818a][zone]
         const x=s*(zone===3?15.35:13.85)
-        part(middle,x,y+7.5,z,3.4,15.04,4.65,wall)
+        part(zone<=1?outerSkin:middle,x,y+7.5,z,3.4,15.04,4.65,wall)
         part(middle,x-s*1.5,y+7.5,z+2.35,.47,15.04,.65,beam)
         part(middle,x-s*1.71,y+7.5,z+2.71,.085,14.95,.15,accent)
         if(zone===0){
@@ -682,8 +826,10 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       part(middle,i%2?8.7:-8.7,i*50+1,-9.18,5.4,2.5,.10,0x424146)
     }
     architecture(row)
+    mechanical(row)
     flush(middle)
     flush(conduits)
+    flush(outerSkin)
   }
   const gems=batch(new T.MeshStandardMaterial({color:0xffdf5b,emissive:0xe49805,roughness:.34}),24,new T.OctahedronGeometry(.37))
   const gates=batch(new T.MeshStandardMaterial({color:0xffffff,roughness:.7}),8,new T.CylinderGeometry(.84,.62,1,12))
@@ -830,55 +976,119 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     geos.forEach(g=>g.dispose())
     return model(parent,geo,mat,0,0,0,casts)
   }
-  assembly(chassis,metal,[
-    panel(0,.198,0,1.06,.50,.81,.11,0x242a2e),
-    panel(0,.12,.402,.92,.33,.08,.055,0x111b22),
-    panel(0,-.067,0,.76,.14,.65,.042,0x322e2c),
-    block(0,.027,.467,.34,.041,.03,0x534b45),
-    block(0,-.015,.448,.27,.044,.034,0x2c2825),
-    block(-.45,.075,.43,.099,.16,.094,0x59463c),
-    block(.45,.075,.43,.099,.16,.094,0x59463c),
-    block(-.41,.302,.437,.14,.075,.059,0x222a2e),
-    block(.41,.302,.437,.14,.075,.059,0x222a2e)
+  function oval(x:number,y:number,z:number,w:number,h:number,d:number,color:number,angle=0):Piece {
+    const geo=new T.SphereGeometry(.5,12,8).scale(w,h,d)
+    return {geo,x,y,z,color,angle}
+  }
+  function cut(x:number,y:number,z:number,d:number,color:number,points:[number,number][]):Piece {
+    const shape=new T.Shape()
+    shape.moveTo(...points[0])
+    for(let i=1;i<points.length;i++)shape.lineTo(...points[i])
+    const geo=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false,curveSegments:1}).translate(0,0,-d*.5)
+    return {geo,x,y,z,color}
+  }
+  const ink=0x231b23,sable=0x36232a,chestnut=0x54313a,umber=0x75424a
+  const jacket=0xea7741,stitch=0xffac63,hem=0x9b4230,slate=0x2a3548,canvasBlue=0x354560
+  const skin=0xd48f67,skinLight=0xf2ae82,ear=0xd5835e,cream=0xfff5dc,turquoise=0x53dbce
+  const fabric=new T.MeshStandardMaterial({vertexColors:true,metalness:0,roughness:.85})
+  assembly(chassis,fabric,[
+    panel(0,.034,.01,.44,.20,.36,.045,slate),
+    panel(0,.113,-.19,.51,.35,.18,.09,0x46373c),
+    panel(0,.163,.028,.55,.36,.42,.082,jacket),
+    panel(0,.305,.038,.36,.145,.37,.042,hem),
+    panel(0,.324,.217,.338,.07,.043,.023,stitch),
+    panel(0,.056,.252,.483,.104,.065,.035,hem),
+    block(0,.158,.252,.029,.194,.027,0xfab679),
+    block(-.145,.166,.258,.132,.04,.027,stitch),
+    block(.144,.138,.259,.077,.092,.018,0xad5034),
+    panel(0,.037,.289,.136,.087,.050,.018,0x45333b),
+    panel(-.148,.224,.278,.052,.23,.05,.016,0x433342,-.22),
+    panel(.148,.224,.278,.052,.23,.05,.016,0x433342,.22),
+    ...[-1,1].flatMap(side=>[
+      panel(side*.291,.177,.033,.196,.322,.30,.055,jacket,side*.25),
+      panel(side*.328,.073,.092,.147,.1,.263,.032,hem,side*.25),
+      oval(side*.337,.021,.153,.133,.133,.204,skinLight),
+      panel(side*.248,.005,.061,.153,.14,.258,.045,canvasBlue),
+      panel(side*.283,.163,.183,.102,.048,.035,.014,stitch,side*.25)
+    ]),
+    oval(0,.334,.034,.172,.18,.19,skin)
   ],true)
-  assembly(chassis,armor,[
-    panel(0,.405,-.005,.99,.19,.83,.064,0xc15c3b),
-    panel(0,.421,.412,.91,.118,.105,.05,0xe4814b),
-    panel(0,.483,-.011,.71,.059,.57,.023,0xe38d5a),
-    panel(-.461,.191,.008,.191,.37,.868,.056,0xbe5939),
-    panel(.461,.191,.008,.191,.37,.868,.056,0xbe5939),
-    block(-.48,.204,.452,.073,.155,.025,0xed925c),
-    block(.48,.204,.452,.073,.155,.025,0xed925c),
-    block(-.36,.059,.47,.14,.041,.036,0x9f572f),
-    block(.36,.059,.47,.14,.041,.036,0x9f572f),
-    block(0,.455,.469,.34,.016,.012,0xeeb572),
-    block(.329,.457,.466,.05,.019,.011,0xf1bd81),
-    block(-.329,.457,.466,.05,.019,.011,0xf1bd81)
-  ],true)
-  assembly(chassis,glowSteel,[
-    panel(0,.217,.458,.757,.134,.033,.033,0x154646),
-    panel(0,.217,.480,.678,.079,.018,.026,0x60d9c0),
-    block(0,.211,.489,.600,.027,.015,0xbaedda),
-    block(-.398,.090,.488,.045,.028,.031,0xffa15f),
-    block(.398,.090,.488,.045,.028,.031,0xffa15f)
-  ])
-  const slit=model(chassis,new T.BoxGeometry(.465,.021,.015),sensor,0,.224,.495)
+  function fitCrown(mesh:T.Mesh) {
+    const pos=mesh.geometry.getAttribute('position')
+    const normals=mesh.geometry.getAttribute('normal')
+    for(let i=0;i<pos.count;i++){
+      if(pos.getY(i)<=.60)continue
+      pos.setY(i,.60+(pos.getY(i)-.60)*.42)
+      const x=normals.getX(i),y=normals.getY(i)/.42,z=normals.getZ(i),mag=Math.hypot(x,y,z)||1
+      normals.setXYZ(i,x/mag,y/mag,z/mag)
+    }
+  }
+  fitCrown(assembly(chassis,fabric,[
+    oval(0,.604,-.038,.77,.675,.619,sable),
+    cut(0,0,.10,.37,sable,[[-.362,.616],[-.387,.492],[-.332,.358],[-.237,.335],[-.272,.438],
+      [.265,.438],[.235,.336],[.328,.362],[.385,.485],[.361,.624]]),
+    oval(-.299,.536,.084,.116,.156,.152,ear),
+    oval(.299,.536,.084,.116,.156,.152,ear),
+    oval(0,.558,.105,.592,.527,.463,skinLight),
+    cut(0,0,.274,.14,chestnut,[[-.364,.655],[-.318,.773],[-.19,.873],[.029,.895],[.19,.868],[.343,.765],
+      [.366,.628],[.309,.512],[.288,.421],[.242,.434],[.281,.571],[.235,.657],[.17,.649],[.075,.658],
+      [-.028,.616],[.039,.715],[-.147,.642],[-.255,.588],[-.284,.541],[-.271,.429],[-.326,.439],[-.355,.537]]),
+    cut(0,0,.345,.015,umber,[[-.302,.745],[-.203,.824],[-.011,.867],[.159,.854],[.239,.814],
+      [.089,.828],[-.031,.823],[-.173,.768],[-.282,.678]]),
+    cut(0,0,.347,.015,0x94574b,[[.227,.805],[.311,.741],[.341,.644],[.294,.576],[.305,.673]]),
+    panel(.283,.714,.369,.118,.049,.038,.013,0xffa861,-.74)
+  ],true))
+  fitCrown(assembly(chassis,glowSteel,[
+    cut(0,0,.337,.012,0xd9956d,[[-.260,.644],[-.199,.697],[-.096,.727],[.083,.724],[.201,.695],[.264,.622],
+      [.274,.546],[.238,.460],[.148,.398],[.038,.372],[-.079,.379],[-.176,.416],[-.240,.472],[-.272,.549]]),
+    cut(0,0,.347,.014,0xf0aa7a,[[-.239,.645],[-.123,.701],[.053,.708],[.203,.655],[.247,.586],[.223,.491],
+      [.122,.43],[.009,.412],[-.116,.434],[-.218,.503],[-.263,.584]]),
+    ...[-1,1].flatMap(side=>[
+      cut(side*.139,.573,.337,.021,ink,[[-.101,.041],[-.071,.069],[.026,.078],[.098,.041],
+        [.087,-.032],[.057,-.065],[-.058,-.059],[-.088,-.019]]),
+      oval(side*.139,.566,.362,.172,.125,.018,cream,-side*.06),
+      oval(side*.136,.568,.377,.092,.117,.018,0x126e7b),
+      oval(side*.136,.561,.387,.072,.087,.018,turquoise),
+      oval(side*.135,.579,.397,.047,.074,.014,0x184356),
+      oval(side*.122,.604,.406,.034,.035,.012,cream),
+      oval(side*.151,.544,.398,.021,.022,.012,0xc3faf0),
+      oval(side*.213,.479,.365,.094,.047,.014,0xe4987e,side*.08)
+    ]),
+    cut(0,.473,.372,.014,0x943e47,[[-.062,.018],[0,.006],[.062,.019],[.048,-.017],[.023,-.033],[-.023,-.034],[-.048,-.017]]),
+    oval(0,.46,.386,.052,.018,.013,0xf7ad99),
+    panel(0,.877,.36,.61,.088,.052,.037,ink,.05),
+    ...[-1,1].flatMap(side=>[
+      panel(side*.125,.878+side*.011,.390,.221,.131,.061,.040,ink,.09),
+      panel(side*.125,.878+side*.011,.426,.179,.091,.034,.029,0x408899,.09),
+      panel(side*.125+.018,.887+side*.011,.446,.13,.064,.017,.02,0x5ac8c9,.09),
+      block(side*.125-.023,.905+side*.011,.458,.053,.014,.011,0xadede7,.09)
+    ])
+  ]))
+  const slit=model(chassis,new T.BoxGeometry(.138,.043,.021),sensor,0,.061,.324)
+  class BootCoil extends T.Curve<T.Vector3> {
+    constructor(){super()}
+    getPoint(t:number,target=new T.Vector3()){
+      return target.set(Math.cos(t*Math.PI*7)*.064,t-.5,Math.sin(t*Math.PI*7)*.055)
+    }
+  }
+  const springGeometry=new T.TubeGeometry(new BootCoil(),28,.017,5,false)
   const legs=[-1,1].map(side=>{
     const foot=new T.Group()
     crawler.add(foot)
     assembly(foot,metal,[
-      panel(0,.024,0,.288,.134,.696,.039,0x333c43),
-      block(0,-.014,.017,.260,.040,.661,0x131919),
-      block(0,.053,.334,.227,.040,.068,0xc7bda8)
+      panel(0,.041,.008,.301,.167,.631,.041,0x2c3443),
+      panel(0,-.012,.024,.313,.057,.656,.023,0x25222e),
+      panel(0,.074,.285,.243,.089,.108,.024,0xaeb3be)
     ],true)
     assembly(foot,armor,[
-      panel(0,.083,.185,.232,.071,.267,.019,0x923e27),
-      block(0,.024,.364,.223,.021,.023,0xddd1b2)
+      panel(0,.135,.049,.268,.12,.366,.041,canvasBlue),
+      block(0,.08,.326,.191,.033,.027,0xc9653e),
+      block(0,.019,.361,.218,.017,.022,0xc6b3a7)
     ])
-    const arm=model(crawler,new T.BoxGeometry(.106,1,.144),armMetal,0,0,.24)
-    const spring=model(crawler,new T.CylinderGeometry(.043,.046,1,8),springMetal,0,0,.317)
+    const arm=model(crawler,new T.BoxGeometry(.121,1,.20),armMetal,0,0,.125)
+    const spring=model(crawler,springGeometry,springMetal,0,0,.317)
     const cap=assembly(foot,metal,[
-      ...[-.041,0,.041].map(y=>block(0,.126+y,.31,.111,.018,.106,0xd1c2ae))
+      panel(0,.124,.278,.15,.052,.092,.015,0xb6b1bb)
     ])
     return {foot,arm,spring,cap,side}
   })
@@ -891,7 +1101,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   const mounts=fittings.map((f,i)=>{
     const m=model(chassis,f.geo,metal)
     const [x,y,z]=([
-      [0,.535,-.022],[-.48,.149,.29],[.48,.149,.29],[0,.005,.405]
+      [0,.697,-.060],[-.307,.171,-.095],[.307,.171,-.095],[0,-.010,.234]
     ] as const)[i]
     m.position.set(x,y,z)
     return m
@@ -933,12 +1143,12 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     for(const {foot,arm,spring,cap,side} of legs){
       const lowerX=side*(.36+.022*windup+.026*planted-.066*tuck/.18)
       const lowerY=-.411+tuck*(1-side*heading*.2)
-      const upperX=side*.335*c-.047*s,upperY=side*.335*s+.047*c+chassis.position.y
+      const upperX=side*.237*c-.029*s,upperY=side*.237*s+.029*c+chassis.position.y
       const dx=upperX-lowerX,dy=upperY-lowerY-.092
       const length=Math.hypot(dx,dy)
       foot.position.set(lowerX,lowerY,0)
       foot.rotation.z=flight?side*tuck*1.85:0
-      arm.position.set(lowerX+dx*.5,lowerY+.092+dy*.5,.234)
+      arm.position.set(lowerX+dx*.5,lowerY+.092+dy*.5,.125)
       arm.rotation.z=-Math.atan2(dx,dy)
       arm.scale.y=length
       spring.position.set(lowerX+dx*.548,lowerY+.092+dy*.548,.328)
@@ -965,9 +1175,10 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       const vx=speed*Math.sin(o.aim),vy=speed*Math.cos(o.aim)
       const g=Math.abs(o.gravity||24)
       const span=.7*vy/g
-      for(let i=0;i<14;i++) {
-        const u=(i+1)/14, t=u*span, r=(.087-.052*u)
-        part(dots,p.x+vx*t,p.y+.53+vy*t-.5*g*t*t,.6,r,r,r,i>10?0xff9b3e:0xfff5cc)
+      const count=o.previewHint?6:14
+      for(let i=0;i<count;i++) {
+        const u=(i+1)/count,t=u*span,r=o.previewHint?.071-.029*u:.087-.052*u
+        part(dots,p.x+vx*t,p.y+.53+vy*t-.5*g*t*t,.6,r,r,r,o.previewHint?0xaad9cf:i>10?0xff9b3e:0xfff5cc)
       }
     }
     flush(dots)
@@ -1055,6 +1266,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       viewRow=row
     }
     conduits.visible=conduits.count>0&&o.quality!=='low'
+    runoff.visible=runoff.count>0&&o.quality!=='low'
     const scale=clamp((p.y+5)/125,0,3)
     const left=Math.floor(scale)
     const from=themes[left],to=themes[Math.min(left+1,3)]
