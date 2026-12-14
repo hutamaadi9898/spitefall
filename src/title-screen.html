@@ -1,0 +1,90 @@
+<section id="menu-screen" aria-labelledby="menu-title" hidden>
+  <div class="sf-title-art" aria-hidden="true"></div>
+  <div class="sf-title-layout">
+    <div class="sf-title-plate" aria-hidden="true">
+      <svg class="sf-title-plate-mark" viewBox="0 0 27 27" fill="none">
+        <path d="M3 10V3h7m7 0h7v7m0 7v7h-7m-7 0H3v-7M9 13.5h9M13.5 9v9" />
+      </svg>
+      <span><b>MULE-07</b><small>SALVAGE CRAWLER</small></span>
+    </div>
+
+    <div class="sf-title-content">
+      <header class="sf-title-masthead">
+        <h1 id="menu-title">
+          <span class="sr">Spitefall</span>
+          <svg class="sf-title-wordmark" viewBox="0 0 312 58" aria-hidden="true" focusable="false"><use href="#wordmark"/></svg>
+        </h1>
+        <p>
+          <span>Launch a crawler up a 500&nbsp;m shaft.</span>
+          <span>Long falls earn <strong>Spite</strong> for relics.</span>
+        </p>
+      </header>
+
+      <div class="sf-title-controls">
+        <dl class="sf-title-ticket">
+          <div class="sf-title-ticket-seed">
+            <dt id="menu-mode">Daily tower</dt>
+            <dd id="menu-seed">—</dd>
+          </div>
+          <div class="sf-title-ticket-best">
+            <dt>Personal best</dt>
+            <dd id="menu-best">—</dd>
+          </div>
+        </dl>
+        <div class="sf-title-actions">
+          <button class="sf-title-action" id="menu-resume" type="button" aria-labelledby="menu-resume-label" aria-describedby="menu-run-label" hidden>
+            <span id="menu-resume-label">Resume climb</span><small id="menu-run-label">This tab</small>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+          </button>
+          <button class="sf-title-action" id="menu-start" type="button">
+            <span id="menu-start-label">Climb the daily tower</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 19 14-14M9 5h10v10"/></svg>
+          </button>
+        </div>
+
+        <button id="menu-new-daily" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H5m6-6-6 6 6 6"/></svg>
+          <span>Today's tower</span>
+        </button>
+
+        <details id="menu-custom">
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16v12H4zm5 0v12M15 9h2m-2 6h2"/></svg>
+            <span>Custom tower</span>
+            <svg class="sf-title-disclosure" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <form id="menu-custom-form">
+            <label for="menu-custom-seed">Tower seed</label>
+            <p id="menu-seed-help">1–40 letters, numbers, dashes or underscores.</p>
+            <div class="sf-title-custom-entry">
+              <input id="menu-custom-seed" name="seed" type="text" minlength="1" maxlength="40" pattern="[a-zA-Z0-9_\-]+" aria-describedby="menu-seed-help" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+              <button type="submit" id="menu-custom-start">Start custom climb</button>
+            </div>
+          </form>
+        </details>
+        <p id="menu-status" role="status" aria-atomic="true"></p>
+      </div>
+
+      <nav class="sf-title-links" aria-label="Main menu">
+        <button id="menu-help" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h6l2 2 2-2h6v14h-6l-2 2-2-2H4zm8 2v14M7 9h2m-2 4h2m6-4h2m-2 4h2"/></svg>
+          <span>How to play</span>
+        </button>
+        <button id="menu-records" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14v16H5zm3 5h8m-8 3h8m-8 3h5"/></svg>
+          <span>Records</span>
+        </button>
+        <button id="menu-settings" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10m4 0h2M4 12h2m4 0h10M4 17h7m4 0h5m-6-12h4v4h-4zm-8 5h4v4H6zm5 5h4v4h-4z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sf-title-ruler" aria-hidden="true">
+      <span><b>500 m</b><small>SUMMIT</small></span>
+      <span><b>250 m</b></span>
+      <span><b>0 m</b><small>BASE</small></span>
+    </div>
+  </div>
+</section>

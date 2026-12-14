@@ -19,6 +19,7 @@ async function boot(page:Page){
   page.on('console',message=>{if(message.type()==='error')errors.push(message.text())});
   if(process.env.PW_SOFTWARE_GL==='1')await page.addInitScript(()=>{if(!localStorage.getItem('spitefall:settings'))localStorage.setItem('spitefall:settings',JSON.stringify({quality:'low'}))});
   await page.goto('/');
+  const start=page.locator('#menu-start');if(await start.isVisible())await start.click();
   await expect(page.locator('#shaft')).toBeVisible({timeout:5000});
   await expect(page.locator('#boot')).toBeHidden({timeout:5000});
   await expect.poll(async()=>(await debug(page))?.stats.calls??0).toBeGreaterThan(0);
@@ -95,12 +96,17 @@ test('touch HUD fits a narrow reduced-motion viewport and exposes settings',asyn
     const page=await ctx.newPage();const errors=await boot(page);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await expect(page.locator('#touch-charge')).toBeVisible();
-    await page.locator('#settings').tap();
+    await page.locator('#run-menu').tap();
+    await page.locator('#menu-settings').tap();
     const panel=page.getByRole('dialog');
     await expect(panel).toBeVisible();
     await expect(panel.locator('#reduce')).toBeVisible();
-    await panel.locator('[data-close]').first().tap();
-    await expect(panel).toHaveCount(0);
+    await page.locator('#summary').tap();
+    await expect(page.locator('#summit-dialog')).toBeVisible();
+    await expect(page.locator('#result-stats .report-metrics dt')).toHaveCount(3);
+    await page.locator('#summit-menu').tap();
+    await expect(page.locator('#menu-screen')).toBeVisible();
+    await expect(page.locator('#menu-resume')).toBeFocused();
     expect(errors).toEqual([]);
   }finally{await ctx.close()}
 });
@@ -146,10 +152,20 @@ test('55m fall banks Spite, exports clips, buys and scraps a relic, then resets'
   });
   await advance(page,5);
   await expect.poll(async()=>(await debug(page))?.spite??0,{timeout:20000}).toBeGreaterThan(95);
+  await expect(page.locator('#toast')).toContainText(/SPITE.*FALL/i);
   await expect.poll(async()=>(await debug(page))?.replayFrames??0).toBeGreaterThanOrEqual(60);
   await page.locator('#replay-open').click();
   await expect.poll(async()=>(await debug(page))?.mode).toBe('replay');
   const banked=(await debug(page))!.spite;
+  const replayToggle=page.locator('#replay-play');
+  const replayProgress=page.locator('#replay-progress');
+  if((await replayToggle.textContent())==='Replay again')await replayToggle.click();
+  await expect(replayToggle).toHaveText('Pause replay');
+  await replayToggle.click();
+  await expect(replayToggle).toHaveText('Play replay');
+  const frozenReplay=await replayProgress.evaluate((e:HTMLProgressElement)=>e.value);
+  await page.waitForTimeout(120);
+  expect(await replayProgress.evaluate((e:HTMLProgressElement)=>e.value)).toBe(frozenReplay);
   const webm=page.waitForEvent('download',{timeout:15000});
   await page.locator('#save-clip').click();
   const clip=await webm;
@@ -171,6 +187,7 @@ test('55m fall banks Spite, exports clips, buys and scraps a relic, then resets'
   await page.locator('#settings').click();await page.locator('#summary').click();
   const png=page.waitForEvent('download');
   await page.locator('#share-png').click();
+  await expect(page.locator('#result-stats .report-metrics dt')).toHaveCount(3);
   const bytes=await readFile(await (await png).path());
   expect(bytes.subarray(0,8).toString('hex')).toBe('89504e470d0a1a0a');
   expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1350]);

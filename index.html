@@ -4,8 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#1d1b19">
-  <meta name="description" content="Launch an iron bell up a 500-metre tower. Every long fall earns Spite for your next climb.">
+  <meta name="description" content="Pilot MULE-07 through a brutalist 500-metre shaft. Every long fall earns Spite for your next climb.">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="./art/crawler-title.webp" media="(min-width:851px), (orientation:landscape)">
+  <link rel="preload" as="image" href="./art/crawler-title-portrait.webp" media="(max-width:850px) and (orientation:portrait)">
   <link rel="stylesheet" href="./src/style.css">
   <title>Spitefall · Daily tower</title>
 </head>
@@ -31,94 +33,31 @@
     </symbol>
   </svg>
   <main aria-label="Spitefall">
-    <canvas id="shaft" tabindex="0" aria-label="Tower. Drag and release to launch. Use the arrow keys to aim and hold Space to charge." aria-describedby="how-to"></canvas>
-    <section id="boot" aria-label="Loading Spitefall">
+    <div id="title-host">
+      <div class="title-fallback">
+        <svg aria-hidden="true" viewBox="0 0 312 58"><use href="#wordmark"/></svg>
+        <p role="status">Preparing the main menu…</p>
+        <noscript><p>Enable JavaScript to open the menu. Climbing requires WebGL2.</p></noscript>
+      </div>
+    </div>
+    <canvas id="shaft" tabindex="0" aria-label="Tower. Drag and release to launch. Use the arrow keys to aim and hold Space to charge." aria-describedby="shaft-controls"></canvas>
+    <p id="shaft-controls" class="sr">Aim with the arrows; hold and release Space to jump. Escape pauses. Tab opens the altar on a safe ledge.</p>
+    <section id="boot" aria-label="Loading Spitefall" tabindex="-1" hidden>
       <div class="boot-core">
         <svg class="boot-brand" aria-hidden="true"><use href="#wordmark"/></svg>
         <h1 class="sr">Spitefall</h1>
         <div class="boot-line">
           <svg aria-hidden="true" viewBox="0 0 24 30"><use href="#shard"/></svg>
           <p id="boot-status" role="status">Preparing the tower…</p>
-          <button id="retry" type="button" hidden>Retry</button>
-        </div>
-        <noscript>Spitefall needs JavaScript and WebGL 2. Enable JavaScript and reload.</noscript>
-      </div>
-    </section>
-    <section id="hud" aria-label="Climb">
-      <div class="altimeter">
-        <div class="readout"><span id="altitude">0.0</span><span class="metre">m</span></div>
-        <div class="record">Best <span id="best">0.0</span>m</div>
-        <div class="run-line"><span class="seed-label">Daily </span><span id="seed"></span><span class="slash">/</span><span id="time">00:00</span></div>
-      </div>
-      <div class="location">
-        <svg class="brand" role="img" aria-label="Spitefall"><use href="#wordmark"/></svg>
-        <span id="biome">The Foundry Shaft</span>
-      </div>
-      <div class="tools">
-        <div class="wallet">
-          <svg aria-hidden="true" viewBox="0 0 24 30"><use href="#shard"/></svg>
-          <span id="spite">0</span><span class="currency">Spite</span>
-        </div>
-        <div class="tool-buttons">
-          <button id="mute" class="icon" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 9v6h4l5 4V5L7 9z"/>
-              <path class="sound-on" d="M15.5 8a6 6 0 0 1 0 8M18.5 5a10 10 0 0 1 0 14"/>
-              <path class="sound-off" d="m16 9 6 6m0-6-6 6"/>
-            </svg>
-          </button>
-          <button id="help" class="icon" type="button" aria-label="How to play" aria-haspopup="dialog" title="How to play">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"/>
-              <path d="M9.3 9a2.7 2.7 0 1 1 4.2 2.2Q12 12 12 13.5M12 16.5v.1"/>
-            </svg>
-          </button>
-          <button id="settings" class="icon" type="button" aria-label="Settings" aria-haspopup="dialog" title="Settings">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg>
-          </button>
-        </div>
-      </div>
-      <div id="hint">
-        <svg class="pull" viewBox="0 0 41 57" aria-hidden="true">
-          <circle cx="20" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2.5"/>
-          <path d="M20 20v22m-9-10 9 10 9-10M7 42l13 12 13-12" fill="none" stroke="currentColor" stroke-width="3.5"/>
-        </svg>
-        <div>
-          <strong class="back-tip">Pull down-left to jump right</strong>
-          <strong class="forward-tip">Drag up-right to jump right</strong>
-          <span class="mouse-tip">Release to jump. Or aim with A / D and hold Space.</span>
-          <span class="finger-tip">Charge fully, then release</span>
-        </div>
-      </div>
-      <div class="rack">
-        <div id="synergy"></div>
-        <div id="sockets" aria-label="Equipped relics">
-          <span title="Crown" data-slot="Crown">C</span>
-          <span title="Back" data-slot="Back">B</span>
-          <span title="Rim" data-slot="Rim">R</span>
-          <span title="Base" data-slot="Base">B</span>
-        </div>
-        <button id="altar-open" type="button" disabled aria-haspopup="dialog"><kbd>Tab</kbd> Spite altar</button>
-      </div>
-      <progress id="charge" max="1" value="0" aria-label="Jump charge"></progress>
-      <div id="drop" hidden></div>
-      <div id="toast" role="status" hidden></div>
-      <button id="replay-open" type="button" hidden><kbd>V</kbd> Replay fall</button>
-      <div class="touch-pad" aria-label="Touch controls">
-        <div>
-          <button id="touch-left" aria-label="Aim left" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
-          <button id="touch-right" aria-label="Aim right" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
-        </div>
-        <div>
-          <button id="touch-active" type="button" aria-label="Use active relic">Use</button>
-          <button id="touch-charge" type="button" aria-label="Hold to charge and release to jump">Jump</button>
         </div>
       </div>
     </section>
+    <section id="hud" aria-label="Climb" hidden></section>
     <section id="replay" aria-label="Fall replay" hidden>
-      <div class="replay-flag">Fall replay</div>
+      <div class="replay-flag">Fall replay <span id="replay-elapsed">00:00 / 00:00</span></div>
       <div class="replay-controls">
         <button type="button" id="replay-exit">Back to climb</button>
+        <button type="button" id="replay-play">Pause replay</button>
         <progress id="replay-progress" max="1" value="0" aria-label="Replay progress"></progress>
         <button type="button" class="primary" id="save-clip">Save clip (.webm)</button>
       </div>
@@ -129,10 +68,10 @@
         <button type="button" class="icon" data-close aria-label="Close help"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cross"/></svg></button>
       </header>
       <div id="how-to">
-        <p>Reach the 500 m crown. Stay on its pedestal for two seconds to finish.</p>
+        <p>Pilot MULE-07 to the 500 m crown. Stay on its pedestal for two seconds to finish.</p>
         <dl>
           <dt>Launch</dt>
-          <dd><span class="back-tip">Drag down anywhere on the tower. Pull left to jump right.</span><span class="forward-tip">Drag up anywhere on the tower. Drag right to jump right.</span> Release to launch.</dd>
+          <dd><span class="back-tip">Pull down and slightly left to reach the first ledge on the right.</span><span class="forward-tip">Drag up and slightly right to reach the first ledge.</span> Release to launch.</dd>
           <dt>Keyboard</dt>
           <dd>Aim with <kbd>A</kbd> and <kbd>D</kbd> or the arrow keys. Hold <kbd>Space</kbd> to charge, then release. An overcharged spring wobbles.</dd>
           <dt>Spite</dt>
@@ -140,12 +79,14 @@
           <dt>Altar</dt>
           <dd>Stand still on a flat ledge, then press <kbd>Tab</kbd> or tap Spite altar. Each relic has a drawback. Scrap one for half its price.</dd>
           <dt>Relics</dt>
-          <dd>Press <kbd>E</kbd> or <kbd>Shift</kbd>, right-click or tap Use to trigger an active relic.</dd>
+          <dd>Press <kbd>E</kbd> or <kbd>Shift</kbd>, right-click or tap Relic to trigger an active relic.</dd>
           <dt>Replay</dt>
           <dd>After a fall of 30 m or more, press <kbd>V</kbd> to watch it again.</dd>
+          <dt>Pause</dt>
+          <dd>Press <kbd>Esc</kbd> or open the menu. Your climb stays in this tab until you resume or start over.</dd>
         </dl>
       </div>
-      <footer><button type="button" class="primary" data-close>Back to climb</button></footer>
+      <footer><button type="button" class="primary" data-close>Done</button></footer>
     </dialog>
     <dialog id="settings-dialog" aria-labelledby="settings-title">
       <header>
@@ -158,12 +99,14 @@
         <label>Aim in drag direction<input type="checkbox" id="aim-forward"></label>
         <label>Resolution<select id="quality"><option value="low">Low</option><option value="balanced" selected>Balanced</option><option value="native">Native</option></select></label>
       </div>
-      <div class="actions">
-        <button id="summary" type="button">Run report</button>
-        <button id="reset" type="button">Start over</button>
-      </div>
-      <p class="fine">Starting over clears this run. Your daily best stays.</p>
-      <footer><button type="button" class="primary" data-close>Back to climb</button></footer>
+      <section id="run-only-settings" hidden>
+        <div class="actions">
+          <button id="summary" type="button">Run report</button>
+          <button id="reset" type="button">Start over</button>
+        </div>
+        <p id="play-reset-note" class="fine">Starting over clears this run. Your best altitude stays.</p>
+      </section>
+      <footer><button type="button" class="primary" data-close>Done</button></footer>
     </dialog>
     <dialog id="altar-dialog" aria-labelledby="altar-title">
       <header>
@@ -175,9 +118,11 @@
         <button type="button" class="icon" data-close aria-label="Close altar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cross"/></svg></button>
       </header>
       <div id="offers"></div>
-      <div class="altar-tools"><p id="altar-note" role="status"></p><button type="button" id="reroll">Reroll</button></div>
       <div id="equipped"></div>
-      <footer><button type="button" class="primary" data-close>Back to climb</button></footer>
+      <footer>
+        <div class="altar-footer-status"><p id="altar-note" role="status"></p><span id="altar-scroll-cue" hidden>More below ↓</span></div>
+        <div class="altar-footer-actions"><button type="button" id="reroll">Reroll</button><button type="button" class="primary" data-close>Back to climb</button></div>
+      </footer>
     </dialog>
     <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
       <header>
@@ -196,11 +141,29 @@
         <button type="button" class="icon" data-close aria-label="Close report"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cross"/></svg></button>
       </header>
       <div id="result-stats"></div>
+      <div id="result-status" role="status"></div>
       <div class="actions">
         <button id="share-png" type="button">Save card (.png)</button>
         <button id="share-copy" type="button">Copy summary</button>
       </div>
-      <footer><button id="restart" class="primary" type="button">New run</button></footer>
+      <footer><button id="summit-menu" type="button">Main menu</button><button id="restart" class="primary" type="button">New run</button></footer>
+    </dialog>
+    <dialog id="records-dialog" aria-labelledby="records-title">
+      <header>
+        <h2 id="records-title">Pilot log</h2>
+        <button type="button" class="icon" data-close aria-label="Close pilot log"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cross"/></svg></button>
+      </header>
+      <p class="fine">Best altitude per seed, saved in this browser. No online leaderboard.</p>
+      <div id="records-list"></div>
+      <footer><button type="button" class="primary" data-close>Done</button></footer>
+    </dialog>
+    <dialog id="replace-run-dialog" aria-labelledby="replace-title" aria-describedby="replace-note">
+      <header>
+        <h2 id="replace-title">Start a new climb?</h2>
+        <button type="button" class="icon" data-close aria-label="Close new climb confirmation"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cross"/></svg></button>
+      </header>
+      <p id="replace-note">Opening <strong id="replace-seed">the daily tower</strong> ends this run. Its best altitude stays in the pilot log.</p>
+      <footer><button type="button" autofocus data-close>Keep current climb</button><button class="primary" type="button" id="confirm-new-run">Start new climb</button></footer>
     </dialog>
   </main>
   <script type="module" src="./src/main.ts"></script>

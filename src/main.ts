@@ -1,8 +1,11 @@
 import './cover.css';
+import './panels.css';
 import {relicIcon} from './relicArt';
 import {createFoley} from './foley';
 import {FallRecorder, FallClip, capture, downloadBlob, type Pose} from './replay';
 import {climate,gatePosition} from './climate';
+import {bestFor,updateBest,type RunSeed} from './profile';
+import {mountShell,prefs,reduced,type LiveRun,type ShellPort} from './shell';
 import cfg from './data/physics-constants.json';
 
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -13,63 +16,53 @@ const maxAngle=ctrl.maxAimAngleFromVerticalDeg*Math.PI/180;
 const clamp=(s:number,l:number,h:number)=>Math.min(h,Math.max(l,s));
 const titleCase=(v:string)=>v.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 const ui=(id:string,fn:()=>void)=>$(id)?.addEventListener('click',fn);
-const read=<T>(key:string,otherwise:T):T=>{try{const v=localStorage.getItem(key);return v?JSON.parse(v) as T:otherwise}catch{return otherwise}};
-const save=(key:string,value:unknown)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
 const fmtTime=(n:number)=>Math.floor(n/60).toString().padStart(2,'0')+':'+Math.floor(n%60).toString().padStart(2,'0');
 function txt<K extends keyof HTMLElementTagNameMap>(tag:K,text:string,cls?:string){
   const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;
 }
 
-async function boot(){
+async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   const canvas=$<HTMLCanvasElement>('shaft');
   if(!canvas)throw new Error('Missing game canvas');
   const [world,{createPhysics},{createVisual},{RunEconomy,slots}]=await Promise.all([
     import('./tower'),import('./physics'),import('./visual'),import('./relics')
   ]);
-  const custom=new URLSearchParams(location.search).get('seed');
-  const seed=custom&&/^[a-zA-Z0-9_-]{1,40}$/.test(custom)?custom:world.dailySeed();
-  const weathers=[0,1,2,3].map(b=>world.weatherFor(seed,b));
-  const platforms=world.generateTower(seed);
+  let seed=target.value,custom=target.kind==='custom';
+  let weathers=[0,1,2,3].map(b=>world.weatherFor(seed,b));
+  let platforms=world.generateTower(seed);
   let physics=await createPhysics(platforms);
-  let visual:ReturnType<typeof createVisual>;
-  try{visual=createVisual(canvas,platforms)}catch(e){physics.dispose();throw e}
+  let visual:ReturnType<typeof createVisual>|undefined;
+  try{
+    visual=createVisual(canvas,platforms);
+    visual.render(physics.player(),{charge:0,aim:.27,preview:false,reduce:reduced(),quality:prefs.quality,relics:[],dt:0});
+  }catch(e){visual?.dispose();physics.dispose();throw e}
+  let renderer=visual;
   let eco=new RunEconomy(seed,platforms);
   const foley=createFoley();
+  foley.setMuted(prefs.mute);
+  let menuPaused=true,raf=0,resetting=false;
   const recorder=new FallRecorder();
-  let replay:FallClip|null=null,replaying=false,elapsedReplay=0,exporter:MediaRecorder|null=null;
+  let replay:FallClip|null=null,replaying=false,replayRunning=false,elapsedReplay=0,exporter:MediaRecorder|null=null,exportSequence=0;
   let won=false,started=false,elapsed=0,stopTime=0,summitTime=0,ticks=0,acc=0;
   let startedKey=false,chargeStart=0,heldSeconds=0,aim=.27,charge=0,aiming=0,resetHold=0;
   let drag:{id:number,x:number,y:number}|null=null;
-  let lastMilestone=0,toastUntil=0,statsTick=0,lastGate: string|undefined, gateCooldown=0,lastStorm='';
+  let lastMilestone=0,toastUntil=0,receiptUntil=0,statsTick=0,lastGate: string|undefined, gateCooldown=0,lastStorm='';
   const collected=new Set<string>();
-  const shards=platforms.filter(p=>p.shard);
+  let shards=platforms.filter(p=>p.shard);
   const trace=new Float32Array(1800);
   let traceCount=0,traceAt=0,lastTrace=-1;
   const keys=new Set<string>();
-  const bestKey='spitefall:best:'+seed;
-  const defaults={reduce:false,mute:false,forward:false,quality:'balanced'};
-  const raw=read('spitefall:settings',defaults);
-  const prefs={
-    reduce:raw?.reduce===true,mute:raw?.mute===true,forward:raw?.forward===true,
-    quality:['low','balanced','native'].includes(raw?.quality)?raw.quality:'balanced'
-  };
-  const osReduce=matchMedia('(prefers-reduced-motion: reduce)');
-  const reduced=()=>prefs.reduce||osReduce.matches;
-  let best=Math.max(0,Number(read(bestKey,0))||0);
+  let best=bestFor(seed);
   const previous={...physics.player()};
   let renderTime=0;
-  const mode=()=>replaying?'replay':won?'summit':document.querySelector('dialog[open]')?'paused':'playing';
-  const showToast=(line:string,seconds=2.8)=>{set('toast',line);visible('toast',true);toastUntil=performance.now()+seconds*1000};
-  function applySettings(){
-    save('spitefall:settings',prefs);
-    foley.setMuted(prefs.mute);
-    $('mute')?.setAttribute('aria-pressed',String(prefs.mute));
-    for(const [id,value] of [['reduce',prefs.reduce],['sound-off',prefs.mute],['aim-forward',prefs.forward]] as const){
-      const item=$<HTMLInputElement>(id);if(item)item.checked=value;
-    }
-    const quality=$<HTMLSelectElement>('quality');if(quality)quality.value=prefs.quality;
-    document.documentElement.classList.toggle('reduced',reduced());
-  }
+  const mode=()=>menuPaused?'menu':replaying?'replay':won?'summit':document.querySelector('dialog[open]')?'paused':'playing';
+  const showToast=(line:string,seconds=2.8,receipt=false)=>{
+    const now=performance.now();
+    if(!receipt&&now<receiptUntil)return false;
+    set('toast',line);visible('toast',true);toastUntil=now+seconds*1000;
+    if(receipt)receiptUntil=now+1800;
+    return true;
+  };
   function resetInput(){
     const activeDrag=drag;drag=null;
     if(activeDrag&&canvas.hasPointerCapture(activeDrag.id))canvas.releasePointerCapture(activeDrag.id);
@@ -85,9 +78,8 @@ async function boot(){
   }
   document.querySelectorAll<HTMLDialogElement>('dialog').forEach(d=>{
     d.addEventListener('cancel',resetInput);
-    d.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>d.close()));
   });
-  function canPlay(){return !won&&!replaying&&!document.querySelector('dialog[open]')&&!document.hidden}
+  function canPlay(){return !menuPaused&&!resetting&&!won&&!replaying&&!document.querySelector('dialog[open]')&&!document.hidden}
   function launch(){
     if(!canPlay()||charge<=0)return;
     const p=physics.player();
@@ -160,8 +152,11 @@ async function boot(){
   const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&t.matches('button,input,select,textarea,a,summary,[contenteditable]');
   const aimKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight']);
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
     if(replaying&&e.code==='Escape'){e.preventDefault();exitReplay();return}
+    if(e.code==='Escape'&&!menuPaused&&!document.querySelector('dialog[open]')){
+      e.preventDefault();shell.showTitle();return;
+    }
     if(!canPlay()||typing(e.target))return;
     if(e.code==='Tab'&&!e.shiftKey&&physics.player().safe){
       e.preventDefault();openAltar();return;
@@ -204,8 +199,18 @@ async function boot(){
       if(equipped){cell.className='filled';cell.replaceChildren(relicIcon(equipped.id));if(equipped.active)cell.dataset.relic=equipped.id}
       return cell;
     }));
+    set('socket-count',eco.equipped.length+'/4');
     set('synergy',eco.synergies.map(s=>s.name).join(' · '));
     visible('synergy',eco.synergies.length>0);
+  }
+  const altarPanel=dialog('altar-dialog');
+  const showAltarScroll=()=>visible('altar-scroll-cue',altarPanel.open&&altarPanel.scrollHeight-altarPanel.clientHeight-altarPanel.scrollTop>7);
+  altarPanel.addEventListener('scroll',showAltarScroll,{passive:true});
+  window.addEventListener('resize',showAltarScroll);
+  function focusAltar(){
+    const reroll=$<HTMLButtonElement>('reroll');
+    const next=!reroll?.disabled?reroll:document.querySelector<HTMLButtonElement>('#offers button:not(:disabled),#altar-dialog footer button[data-close]');
+    next?.focus({preventScroll:true});
   }
   function paintAltar(){
     set('altar-spite',eco.spite.toString());
@@ -215,54 +220,84 @@ async function boot(){
       e.append(label,txt('small',titleCase(r.slot)+' · Tier '+r.tier),txt('b',eco.price(r)+' SP'),
         txt('span','+ '+r.up,'power'),txt('span','− '+r.down,'curse'));
       const synergy=eco.previewSynergy(r.id);if(synergy)e.append(txt('em','Synergy · '+synergy.name));
-      e.dataset.cost=String(eco.price(r));
+      const cost=eco.price(r);
+      e.dataset.cost=String(cost);
       e.disabled=!eco.canBuy(r.id);
-      e.addEventListener('click',()=>{if(eco.buy(r.id)){foley.altar();set('altar-note',r.name+' equipped.');buildSockets();paintAltar();$('reroll')?.focus()}});
+      if(e.disabled)e.append(txt('small',eco.equipped.length>=4?'All mounts full':cost>eco.spite?'Need '+Math.ceil(cost-eco.spite)+' more Spite':'Mount occupied','offer-state'));
+      else e.append(txt('small','Ready to mount','offer-state'));
+      e.addEventListener('click',()=>{if(eco.buy(r.id)){foley.altar();set('altar-note',r.name+' equipped.');buildSockets();paintAltar();focusAltar()}});
       return e;
     }));
     const items=eco.equipped.map(r=>{
       const b=txt('button',r.name+' · Scrap +'+eco.refund(r.id)+' SP','scrap');
       b.dataset.refund=String(eco.refund(r.id));
-      b.addEventListener('click',()=>{if(eco.jettison(r.id)){set('altar-note',r.name+' scrapped.');buildSockets();paintAltar();$('reroll')?.focus()}});
+      b.addEventListener('click',()=>{if(eco.jettison(r.id)){set('altar-note',r.name+' scrapped.');buildSockets();paintAltar();focusAltar()}});
       return b;
     });
     $('equipped')?.replaceChildren(...(items.length?items:[txt('p','All four sockets are empty.')]));
     const reroll=$<HTMLButtonElement>('reroll');
     if(reroll){reroll.disabled=eco.spite<eco.rerollCost||eco.equipped.length>=4;reroll.textContent='Reroll · '+eco.rerollCost+' SP'}
+    requestAnimationFrame(showAltarScroll);
   }
   function openAltar(){
     if(!canPlay()||!physics.player().safe)return;
-    paintAltar();set('altar-note','Trade your Spite for a relic. Every gift has a cost.');showDialog('altar-dialog');
+    paintAltar();set('altar-note','');showDialog('altar-dialog');
   }
   ui('altar-open',openAltar);
-  ui('reroll',()=>{if(eco.reroll()){foley.altar();set('altar-note','New offerings revealed.');paintAltar()}});
-  ui('settings',()=>showDialog('settings-dialog'));
-  ui('help',()=>showDialog('help-dialog'));
-  ui('mute',()=>{prefs.mute=!prefs.mute;applySettings();foley.unlock()});
-  for(const [id,key] of [['reduce','reduce'],['sound-off','mute'],['aim-forward','forward']] as const){
-    $<HTMLInputElement>(id)?.addEventListener('change',e=>{prefs[key]=(e.target as HTMLInputElement).checked;applySettings();foley.unlock()});
-  }
-  $<HTMLSelectElement>('quality')?.addEventListener('change',e=>{prefs.quality=(e.target as HTMLSelectElement).value;applySettings()});
+  ui('reroll',()=>{if(eco.reroll()){foley.altar();set('altar-note','New offerings revealed.');paintAltar();focusAltar()}});
 
-  function identityReset(){
+  function identityReset(feedback=true){
     eco=new RunEconomy(seed,platforms);recorder.clear();replay=null;
     won=false;started=false;elapsed=0;summitTime=0;ticks=0;acc=0;
     lastMilestone=0;stopTime=0;aim=.27;collected.clear();lastGate=undefined;gateCooldown=0;lastStorm='';
     traceCount=0;traceAt=0;lastTrace=-1;
-    Object.assign(previous,physics.player());visible('hint',true);buildSockets();showToast('Back at Base Camp. No Spite awarded.');
-    canvas.focus({preventScroll:true});
+    Object.assign(previous,physics.player());visible('hint',true);buildSockets();hud(physics.player());
+    toastUntil=0;receiptUntil=0;visible('toast',false);
+    if(feedback){showToast('Back at Base Camp. No Spite awarded.');canvas.focus({preventScroll:true})}
+  }
+  function reportPanel(){
+    const area=$('result-stats');
+    const metrics=txt('dl','','report-metrics');
+    for(const [label,value] of [
+      ['Peak altitude',Math.floor(eco.peak)+' m'],['Worst drop',eco.worst.toFixed(1)+' m'],['Run time',fmtTime(elapsed)]
+    ]){
+      const item=txt('div','');
+      item.append(txt('dt',label),txt('dd',value));metrics.append(item);
+    }
+    const plots:Node[]=[];
+    if(traceCount>1){
+      const ns='http://www.w3.org/2000/svg';
+      const plot=document.createElementNS(ns,'svg');
+      plot.setAttribute('class','report-plot');plot.setAttribute('viewBox','0 0 320 68');
+      plot.setAttribute('aria-hidden','true');
+      const line=document.createElementNS(ns,'path');
+      let d='';
+      for(let i=0;i<traceCount;i++){
+        const n=(traceAt-traceCount+i+trace.length)%trace.length;
+        d+=(i===0?'M':'L')+(4+312*i/(traceCount-1)).toFixed(1)+' '+(64-59*trace[n]/Math.max(10,eco.peak)).toFixed(1)+' ';
+      }
+      line.setAttribute('d',d);line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');
+      line.setAttribute('stroke-width','2.2');plot.append(line);
+      const chart=txt('figure','','report-chart');
+      chart.append(txt('figcaption','Recent altitude · up to 15 min'),plot);plots.push(chart);
+    }
+    const build=txt('div','','report-build');
+    build.append(txt('strong',eco.total+' Spite earned'),
+      txt('p',eco.equipped.map(r=>r.name).join(' · ')||'No relics equipped'));
+    area.replaceChildren(metrics,...plots,build);
+    $('result-status')?.replaceChildren();
   }
   function summary(){
-    set('result-title',won?'The Crown is yours.':'Daily ascent');
-    set('result-stats',`${Math.floor(eco.peak)} m peak · ${eco.worst.toFixed(1)} m worst fall · ${fmtTime(elapsed)}`);
+    set('result-title',won?'The Crown is yours.':custom?'Shared-tower report':'Daily ascent report');
+    reportPanel();
     showDialog('summit-dialog');
   }
   ui('summary',summary);
   function shareText(){return `SPITEFALL / ${seed}\nPeak ${Math.floor(eco.peak)} m · Worst fall ${eco.worst.toFixed(1)} m · ${fmtTime(elapsed)}\n${eco.equipped.map(r=>r.name).join(' · ')||'No relics equipped'}`}
   ui('share-copy',()=>{
     const summary=shareText();
-    const fallback=()=>{const e=$('result-stats');const field=txt('textarea',summary);field.readOnly=true;field.setAttribute('aria-label','Run summary; select to copy');e?.replaceChildren(field);field.focus();field.select()};
-    if(navigator.clipboard)void navigator.clipboard.writeText(summary).then(()=>set('result-stats','Run summary copied.')).catch(fallback);
+    const fallback=()=>{const e=$('result-status');const field=txt('textarea',summary);field.readOnly=true;field.setAttribute('aria-label','Run summary; select to copy');e?.replaceChildren(field);field.focus();field.select()};
+    if(navigator.clipboard)void navigator.clipboard.writeText(summary).then(()=>set('result-status','Run summary copied.')).catch(fallback);
     else fallback();
   });
   ui('share-png',()=>{
@@ -291,25 +326,50 @@ async function boot(){
     ctx.fillText((eco.equipped.map(r=>r.name).join('  /  ')||'No relics equipped').slice(0,83),110,1145);
     art.toBlob(b=>{if(b)downloadBlob(b,'spitefall-'+seed+'.png')},'image/png');
   });
+  function replayControls(){
+    const end=(replay?.length??0)/60;
+    const progress=$<HTMLProgressElement>('replay-progress');
+    if(progress)progress.value=end?elapsedReplay/end:0;
+    const btn=$<HTMLButtonElement>('replay-play');
+    if(btn){
+      btn.disabled=exporter?.state==='recording';
+      const label=replayRunning?'Pause replay':elapsedReplay>=end?'Replay again':'Play replay';
+      if(btn.textContent!==label)btn.textContent=label;
+    }
+    set('replay-elapsed',fmtTime(elapsedReplay)+' / '+fmtTime(end));
+  }
   function exitReplay(){
+    exportSequence++;
     if(exporter?.state==='recording')exporter.stop();
-    exporter=null;replaying=false;elapsedReplay=0;visible('replay',false);
+    exporter=null;replaying=false;replayRunning=false;elapsedReplay=0;visible('replay',false);
     const b=$<HTMLButtonElement>('save-clip');if(b){b.disabled=false;b.textContent='Save WebM'}
   }
   function viewReplay(){
     if(!replay?.length||!canPlay())return;
-    resetInput();elapsedReplay=0;replaying=true;visible('replay',true);
-    $('replay-exit')?.focus();
+    resetInput();elapsedReplay=0;replaying=true;replayRunning=true;visible('replay',true);
+    replayControls();$('replay-exit')?.focus();
   }
   ui('replay-open',viewReplay);
   ui('replay-exit',()=>{exitReplay();$('replay-open')?.focus()});
+  ui('replay-play',()=>{
+    if(!replaying||!replay?.length||exporter?.state==='recording')return;
+    if(elapsedReplay>=replay.length/60)elapsedReplay=0;
+    replayRunning=!replayRunning;replayControls();
+  });
   ui('save-clip',()=>{
     if(!replaying||exporter?.state==='recording')return;
     const b=$<HTMLButtonElement>('save-clip');
-    exporter=capture(canvas,blob=>{downloadBlob(blob,'spitefall-fall-'+seed+'.webm');if(b){b.disabled=false;b.textContent='Save WebM'}});
+    const id=++exportSequence;
+    exporter=capture(canvas,blob=>{
+      if(id!==exportSequence)return;
+      downloadBlob(blob,'spitefall-fall-'+seed+'.webm');
+      if(b){b.disabled=false;b.textContent='Save WebM'}
+      replayControls();
+    });
     if(!exporter){if(b)b.textContent='WebM unavailable';return}
-    elapsedReplay=0;
+    elapsedReplay=0;replayRunning=true;
     if(b){b.disabled=true;b.textContent='Recording…'}
+    replayControls();
   });
 
   function hud(p:ReturnType<typeof physics.player>){
@@ -317,9 +377,10 @@ async function boot(){
     set('best',Math.floor(best).toString().padStart(3,'0'));
     set('time',fmtTime(elapsed));set('spite',eco.spite.toString());
     const biome=world.biomeFor(p.y);
+    set('stage-index',String(biome+1).padStart(2,'0'));
     set('biome',['The Foundry Shaft','The Frozen Spillway','The Glass Crucible','The Crown Spire'][biome]??'The Foundry Shaft');
     const altar=$<HTMLButtonElement>('altar-open');
-    if(altar){altar.disabled=!p.safe||won;altar.classList.toggle('affordable',p.safe&&eco.offers.some(r=>eco.canBuy(r.id)))}
+    if(altar){altar.disabled=!p.safe||won;altar.dataset.state=p.safe?'ready':'locked';altar.classList.toggle('affordable',p.safe&&eco.offers.some(r=>eco.canBuy(r.id)))}
     for(const e of $('sockets')?.querySelectorAll<HTMLElement>('[data-relic]')??[]){
       const id=e.dataset.relic!;
       const available=eco.charges(id);
@@ -333,16 +394,33 @@ async function boot(){
       if(e.title!==label){e.title=label;e.setAttribute('aria-label',label)}
     }
     const activeButton=$<HTMLButtonElement>('touch-active');
-    if(activeButton)activeButton.disabled=!eco.canBrake&&!eco.equipped.some(r=>r.active);
-    const meter=$<HTMLProgressElement>('charge');
-    if(meter){meter.value=clamp(charge,0,1);meter.classList.toggle('overcharge',charge>1)}
+    if(activeButton){
+      const ready=(!p.grounded||eco.canCeilingLaunch)&&!!(eco.anchor||eco.isGliding||eco.canBrake||eco.equipped.some(r=>r.active&&eco.charges(r.id)>0));
+      activeButton.disabled=!ready;activeButton.dataset.ready=String(ready);
+      const name=eco.anchor?'Release tether':eco.isGliding?'Fold wings':'Use active relic';
+      if(activeButton.getAttribute('aria-label')!==name)activeButton.setAttribute('aria-label',name);
+    }
+    const jump=$<HTMLButtonElement>('touch-charge');
+    if(jump)jump.disabled=!(startedKey||p.canLaunch||eco.canCeilingLaunch);
+    const hud=$('hud');
+    const falling=!p.grounded&&p.vy< -4&&eco.drop>=4;
+    const flight=p.canLaunch?'ready':falling?'falling':p.grounded?'settling':'airborne';
+    if(hud.dataset.flight!==flight)hud.dataset.flight=flight;
+    set('run-state',flight==='ready'?'Ready':flight==='settling'?'Recovering':flight==='falling'?'Falling':'Airborne');
     visible('drop',eco.drop>=cfg.spiteEconomy.minDropMetersForSpite&&!replaying);
     set('drop',Math.floor(eco.drop)+' m fall');
     visible('replay-open',!!replay?.length&&!replaying);
   }
+  function paintCharge(){
+    const p=physics.player(),h=$('hud');
+    const status=charge>1?'overcharge':charge>0?'charging':p.canLaunch?'ready':'locked';
+    if(h.dataset.launch!==status)h.dataset.launch=status;
+    set('charge-message',charge>1?'Overcharged':charge>=.98?'Release':charge>0?'Charging':'Jump charge');
+    const meter=$<HTMLProgressElement>('charge');
+    if(meter){meter.value=clamp(charge,0,1);meter.classList.toggle('overcharge',charge>1)}
+  }
 
-  let resetting=false;
-  const canSim=()=>canPlay()&&!resetting;
+  const canSim=canPlay;
   function update(dt:number){
     const p0=physics.player();
     const mods=eco.mods(p0.surface,charge);
@@ -380,7 +458,7 @@ async function boot(){
           gateCooldown=.75;
         }
       }
-      if(weather.warning&&weather.label!==lastStorm){lastStorm=weather.label;showToast(weather.label+' incoming',2.1)}
+      if(weather.warning&&weather.label!==lastStorm&&showToast(weather.label+' incoming',2.1))lastStorm=weather.label;
       else if(!weather.warning)lastStorm='';
       const p=physics.player();
       if(++ticks%2===0)recorder.push(p,charge);
@@ -392,7 +470,7 @@ async function boot(){
       }
       if(outcome&&outcome.drop>=cfg.spiteEconomy.minDropMetersForSpite){
         if(outcome.earned>0){
-          showToast('+'+outcome.earned+' SPITE · '+outcome.drop.toFixed(0)+' M FALL',3.8);
+          showToast('+'+outcome.earned+' SPITE · '+outcome.drop.toFixed(0)+' M FALL',3.8,true);
           foley.bank();
         }else showToast('This altitude band is depleted.');
         if(outcome.drop>=cfg.replay.minFallMetersForClipPrompt)replay=recorder.snapshot();
@@ -411,7 +489,7 @@ async function boot(){
       if(p.grounded&&p.y>=499.75&&Math.abs(p.vy)<.35&&Math.abs(p.vx)<.35)summitTime+=step;else summitTime=0;
       if(summitTime>=2){won=true;foley.bank();summary();break}
     }
-    if(eco.peak>=best+1){best=eco.peak;save(bestKey,best)}
+    if(eco.peak>=best+1){best=eco.peak;updateBest(seed,best)}
   }
   function doReset(){
     if(resetting)return;
@@ -419,13 +497,16 @@ async function boot(){
     for(const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]'))d.close();
     exitReplay();
     void createPhysics(platforms).then(next=>{
-      physics.dispose();physics=next;identityReset();
+      physics.dispose();physics=next;identityReset(!menuPaused);
+      if(menuPaused)shell.showTitle('Back at Base Camp. Your best altitude stays.');
     }).catch(()=>showToast('Could not reset. Your run is still here.',4)).finally(()=>{resetting=false});
   }
   ui('reset',()=>showDialog('reset-dialog'));
   ui('restart',()=>{if(won)doReset();else showDialog('reset-dialog')});
   ui('confirm-reset',doReset);
   function frame(now:number){
+    raf=0;
+    if(menuPaused)return;
     const frameDt=Math.max(0,(now-(renderTime||now))/1000);
     const dt=Math.min(cfg.simulation.maxFrameDt,frameDt);
     renderTime=now;
@@ -435,11 +516,14 @@ async function boot(){
     let pose:Pose=p;
     if(replaying&&replay?.length){
       const end=replay.length/60;
-      elapsedReplay=Math.min(end,elapsedReplay+(document.hidden?0:Math.min(.75,frameDt)));
+      if(replayRunning)elapsedReplay=Math.min(end,elapsedReplay+(document.hidden?0:Math.min(.75,frameDt)));
       const clip=replay.sample(elapsedReplay*60);
       pose=clip;includeCharge=clip.charge;
-      const progress=$<HTMLProgressElement>('replay-progress');if(progress)progress.value=elapsedReplay/end;
-      if(elapsedReplay>=end&&exporter?.state==='recording')exporter.stop();
+      if(elapsedReplay>=end){
+        replayRunning=false;
+        if(exporter?.state==='recording')exporter.stop();
+      }
+      replayControls();
     }else{
       const a=clamp(acc/step,0,1);
       const angle=Math.atan2(Math.sin(p.rot-previous.rot),Math.cos(p.rot-previous.rot));
@@ -448,23 +532,57 @@ async function boot(){
     const mods=eco.mods(p.surface,includeCharge);
     const closeGate=world.gates.find(g=>Math.abs(g.y-pose.y)<18);
     const weather=climate(weathers[world.biomeFor(p.y)]??'',ticks*step,p);
-    visual.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,includeCharge))*(mods.speed??1)*(includeCharge>1?1.1:1),charge:includeCharge,aim,preview:!replaying&&p.grounded&&includeCharge>0&&!mods.hideTrajectory,reduce:reduced(),quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
+    renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,includeCharge))*(mods.speed??1)*(includeCharge>1?1.1:1),charge:includeCharge,aim,preview:!replaying&&p.grounded&&includeCharge>0&&!mods.hideTrajectory,reduce:reduced(),quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
     foley.update(p.vy,charge,!canSim());
+    paintCharge();
     if(now>statsTick){hud(p);statsTick=now+100}
     if(toastUntil&&now>=toastUntil){visible('toast',false);toastUntil=0}
-    requestAnimationFrame(frame);
+    raf=requestAnimationFrame(frame);
   }
 
-  set('seed',seed);
-  const seedLabel=document.querySelector('.seed-label');if(seedLabel)seedLabel.textContent=custom?'Seed ':'Daily ';
-  applySettings();buildSockets();hud(physics.player());
-  const initial=physics.player();
-  visual.render(initial,{charge:0,aim,preview:false,reduce:reduced(),quality:prefs.quality,relics:[],dt:0});
-  visible('boot',false);
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();resetInput();visible('boot',true);set('boot-status','Graphics connection lost. Reload to restart.');visible('retry',true)});
+  function seedHud(){
+    set('seed',seed);
+    const seedLabel=document.querySelector('.seed-label');if(seedLabel)seedLabel.textContent=custom?'Seed ':'Daily ';
+  }
+  seedHud();buildSockets();hud(physics.player());
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();shell.graphicsLost()});
+  function pause(){
+    if(replaying)exitReplay();
+    menuPaused=true;resetInput();
+    if(raf){cancelAnimationFrame(raf);raf=0}
+    renderTime=0;foley.update(0,0,true);
+    if(eco.peak>best){best=eco.peak;updateBest(seed,best)}
+  }
+  function resume(){
+    menuPaused=false;
+    resetInput();renderTime=0;statsTick=0;
+    if(!raf)raf=requestAnimationFrame(frame);
+    if(won)summary();
+  }
+  async function replace(next:RunSeed){
+    pause();
+    if(next.value!==seed){
+      const nextPlatforms=world.generateTower(next.value);
+      const nextPhysics=await createPhysics(nextPlatforms);
+      let nextRenderer:ReturnType<typeof createVisual>|undefined;
+      try{
+        nextRenderer=createVisual(canvas,nextPlatforms);
+        nextRenderer.render(nextPhysics.player(),{charge:0,aim:.27,preview:false,reduce:reduced(),quality:prefs.quality,relics:[],dt:0});
+      }catch(e){nextRenderer?.dispose();nextPhysics.dispose();throw e}
+      renderer.dispose();physics.dispose();
+      renderer=nextRenderer;physics=nextPhysics;platforms=nextPlatforms;
+      seed=next.value;shards=platforms.filter(p=>p.shard);
+      weathers=[0,1,2,3].map(b=>world.weatherFor(seed,b));
+    }else{
+      const fresh=await createPhysics(platforms);
+      physics.dispose();physics=fresh;
+    }
+    custom=next.kind==='custom';best=bestFor(seed);
+    seedHud();identityReset(false);
+  }
   const report={
-    get state(){const p=physics.player();return {mode:mode(),player:{...p},peak:eco.peak,spite:eco.spite,seed,won,replayFrames:replay?.length??0,canAltar:p.safe,charge,equipped:eco.equipped.map(r=>r.id),settled:p.settled}},
-    get stats(){return {...visual.stats(),fixedDt:step}}
+    get state(){const p=physics.player();return {mode:mode(),ticks,elapsed,player:{...p},peak:eco.peak,spite:eco.spite,seed,won,replayFrames:replay?.length??0,canAltar:p.safe,charge,equipped:eco.equipped.map(r=>r.id),settled:p.settled}},
+    get stats(){return {...renderer.stats(),fixedDt:step}}
   };
   Object.defineProperty(window,'__spitefall',{value:report});
   if(import.meta.env.VITE_SPITEFALL_QA==='1')Object.defineProperty(window,'__spitefallQA',{value:{
@@ -476,11 +594,7 @@ async function boot(){
       hud(physics.player());
     }
   }});
-  requestAnimationFrame(frame);
+  return {pause,resume,replace,clearInput:resetInput,syncPrefs(){foley.setMuted(prefs.mute)},
+    snapshot(){return {altitude:physics.player().y,peak:eco.peak,seed,elapsed,won}}};
 }
-ui('retry',()=>location.reload());
-void boot().catch(e=>{
-  console.error(e);
-  set('boot-status','Could not open the shaft. Enable WebGL2 and reload.');
-  visible('retry',true);
-});
+mountShell(boot);

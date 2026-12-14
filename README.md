@@ -1,8 +1,8 @@
 # Spitefall
 
-![Spitefall foundry key art showing the Bell-Idol](public/art/foundry-key-art.webp)
+![Spitefall title key art showing the MULE-07 salvage crawler](public/art/crawler-title.webp)
 
-A browser climber about a spring-loaded iron bell in a 500-metre brutalist shaft. Falling is your currency: bank **Spite**, spend it on double-edged relics, then climb again with different physics.
+Pilot MULE-07, a spring-legged salvage crawler, up a 500-metre brutalist shaft. Falling is your currency: bank **Spite**, spend it on double-edged relics, then climb again with different physics.
 
 ## Play locally
 
@@ -13,7 +13,9 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Pull down and slightly left, then release to aim for the first ledge on the right. On keyboard, use **A/D** or **←/→** to aim and hold **Space** to charge. **E** or right-click fires a relic. On a safe ledge, open the **Altar** with its button or Tab from the playfield. **V** opens an available fall replay. Hold **R** to reset to Base Camp, losing the current build but not your recorded altitude for the seed.
+Open the URL printed by Vite. Pick the daily or a custom tower on the title screen. The engine starts only after you choose a run. Press **Esc** or tap **Pause** to return to the title without losing the current run in this tab. Starting a replacement run asks first. The Pilot Log remembers your best altitude per seed in this browser.
+
+Pull down and slightly left, then release to aim for the first ledge on the right. On keyboard, use **A/D** or **←/→** to aim and hold **Space** to charge. **E** or right-click fires a relic. On a safe ledge, open the **Altar** with its button or Tab from the playfield. **V** opens an available fall replay. Hold **R** to reset to Base Camp, losing the current build but not your recorded altitude for the seed.
 
 Use the on-screen controls on touch devices. The game requires WebGL2. Daily towers switch at UTC midnight; add `?seed=YOUR_SEED` for a custom tower you can share. No sign-in or network leaderboard is required.
 
@@ -31,4 +33,4 @@ npm run build
 
 The first build is static. The last command restores a release build after the optional QA fixture test. Serve the resulting `dist/` directory from a static host or run `npm run preview`. Do not open `dist/index.html` directly as a local file.
 
-See the [art notes](docs/art-direction.md) and [verification and scope](docs/verification.md) for the hill-climbing results and what remains unverified.
+See the [UI review](docs/interface-review.md), [art notes](docs/art-direction.md) and [verification and scope](docs/verification.md) for the hill-climbing results and what remains unverified.

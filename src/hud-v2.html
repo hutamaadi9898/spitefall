@@ -1,0 +1,113 @@
+<header class="hud-instrument">
+  <div class="hud-altimeter">
+    <div class="hud-alt-heading"><span class="hud-kicker">Altitude</span><span id="run-state" class="hud-status">Ready</span></div>
+    <div class="hud-readout"><span id="altitude">000</span><span class="hud-unit">m</span></div>
+    <div class="hud-meta" aria-label="Run statistics">
+      <span>Best <b id="best">000</b> m</span>
+      <span id="time" aria-label="Run time">00:00</span>
+    </div>
+  </div>
+
+  <div class="hud-mission">
+    <div class="hud-machine">
+      <svg aria-hidden="true" viewBox="0 0 38 28" fill="none">
+        <path d="m8 9 5-4h13l5 4 3 4-2 7-5 3H13l-7-4-2-5 4-5Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M13 10h15l2 3-3 3H14l-3-3 2-3Zm-7 6h5m18 3h4m-17 4v2m8-2v2M7 26h26" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="bevel"/>
+        <path d="M17 12.5h9" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+      <span>MULE-07</span>
+    </div>
+    <span id="biome">The Foundry Shaft</span>
+    <span class="hud-seed sr">Seed <span id="seed"></span></span>
+  </div>
+
+  <div class="hud-console">
+    <div class="hud-wallet" aria-label="Spite balance">
+      <svg aria-hidden="true" viewBox="0 0 24 30"><use href="#shard"/></svg>
+      <div><span class="hud-kicker">Spite</span><b id="spite">0</b></div>
+    </div>
+    <div class="hud-tools">
+      <div class="hud-aux-rail" aria-label="Quick controls" role="group">
+      <button id="mute" class="icon hud-aux" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9v6h4l5 4V5L7 9z"/>
+          <path class="sound-on" d="M15.5 8a6 6 0 0 1 0 8M18.5 5a10 10 0 0 1 0 14"/>
+          <path class="sound-off" d="m16 9 6 6m0-6-6 6"/>
+        </svg>
+      </button>
+      <button id="help" class="icon hud-aux" type="button" aria-label="How to play" aria-haspopup="dialog" title="How to play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.2 2.2Q12 12 12 13.5M12 16.5v.1"/></svg>
+      </button>
+      <button id="settings" class="icon hud-aux" type="button" aria-label="Settings" aria-haspopup="dialog" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg>
+      </button>
+      </div>
+      <button id="run-menu" type="button" aria-label="Pause run" title="Pause run">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg>
+        <span>Pause</span>
+      </button>
+    </div>
+  </div>
+  <div class="hud-signals">
+    <div id="toast" role="status" hidden></div>
+    <div id="drop" hidden></div>
+  </div>
+</header>
+
+<footer class="hud-dock">
+  <div class="hud-rack">
+    <div class="hud-rack-info">
+      <div class="hud-rack-heading"><span class="hud-kicker">Relic mounts</span><b id="socket-count">0/4</b></div>
+      <div id="sockets" role="group" aria-label="Equipped relics">
+        <span title="Crown mount empty" data-slot="crown">C</span>
+        <span title="Back mount empty" data-slot="back">B</span>
+        <span title="Rim mount empty" data-slot="rim">R</span>
+        <span title="Base mount empty" data-slot="base">B</span>
+      </div>
+      <div id="synergy" hidden></div>
+    </div>
+    <button id="altar-open" type="button" disabled aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 13h14v7H5zm3-4h8v4H8zm1-2V5l3-2 3 2v2m-5 10h4M3 20h18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="bevel"/>
+      </svg>
+      <span>Spite altar</span><kbd>Tab</kbd>
+    </button>
+  </div>
+
+  <div id="hint">
+    <svg class="hud-piston" viewBox="0 0 36 36" aria-hidden="true" fill="none">
+      <path d="M8 29 18 19m-7 9-1 4-3 1-4-4 1-3 4-1m7-4-3-3 9-9 7 7-9 9-4-4Zm11-10 3-3m-6 0 3-3m3 9 3-3M6 22l-3-4m8-5-4-4M19 6l-4-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="bevel"/>
+    </svg>
+    <div>
+      <strong class="back-tip">Pull down-left to aim right</strong>
+      <strong class="forward-tip">Drag up-right to aim right</strong>
+      <span class="mouse-tip">Release to fire the pistons, or aim with <kbd>A</kbd> <kbd>D</kbd> and hold <kbd>Space</kbd>.</span>
+      <span class="finger-tip">Release to launch, or hold <b>Jump</b>.</span>
+    </div>
+  </div>
+
+  <div class="hud-charge">
+    <div class="hud-charge-label"><span class="hud-kicker">Piston charge</span><strong id="charge-message">Charging</strong></div>
+    <progress id="charge" max="1" value="0" aria-label="Piston charge"></progress>
+    <div class="hud-charge-ladder" aria-hidden="true"></div>
+  </div>
+
+  <button id="replay-open" type="button" aria-label="Replay fall" title="Replay fall" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 1 2 5m-2-5V7m0 5h5m1-3 4 3-4 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="bevel"/></svg>
+    <span>Replay fall</span><kbd>V</kbd>
+  </button>
+
+  <div class="touch-pad" aria-label="Touch controls">
+    <div>
+      <button id="touch-left" aria-label="Aim left" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button id="touch-right" aria-label="Aim right" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <div>
+      <button id="touch-active" type="button" aria-label="Use active relic">Relic</button>
+      <button id="touch-charge" type="button" aria-label="Hold to charge and release to jump">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 6 6-3 3 3 3-6 6-6-6 3-3-3-3 6-6Z"/></svg>
+        <span>Jump</span>
+      </button>
+    </div>
+  </div>
+</footer>

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Platform} from './tower'
 
 type Player = {
@@ -351,14 +352,14 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       for(let i=row-4;i<=row+4;i++) {
         const y=i*15
         part(middle,s*14.2,y+1.5,1.3,4.2,1.45,2,0x333237)
-        part(middle,s*14.2,y+1.8,2.32,4.2,.14,.16,0x716056)
+        part(middle,s*14.2,y+1.8,2.32,4.2,.10,.16,0x524946)
         part(middle,s*10.48,y+2,-4.64,2.5,.72,1.23,0x65605a)
         part(middle,s*7.5,y+5,-8,.34,10,1,0x49423e,s*-.655)
         part(middle,s*7.5,y+5,-7.55,.42,9.9,.16,0x353538,s*-.655)
         part(middle,s*7.75,y+1.1,-7,9.7,.4,1.25,0x443935)
-        part(middle,s*7.75,y+1.32,-6.29,9.7,.07,.08,0x967e5b)
-        for(let k=0;k<7;k++)part(middle,s*(3.7+k*1.36),y+1.83,-6.32,.055,1,.08,0x67564c)
-        part(middle,s*7.6,y+2.28,-6.32,9.6,.08,.08,0x806954)
+        part(middle,s*7.75,y+1.32,-6.29,9.7,.05,.08,0x625647)
+        for(let k=0;k<7;k++)part(middle,s*(3.7+k*1.36),y+1.83,-6.32,.055,1,.08,0x504945)
+        part(middle,s*7.6,y+2.28,-6.32,9.6,.062,.08,0x574b42)
       }
     }
     part(middle,baseX,baseY-8.22,-.4,Math.max(7,base?.w??7),14.8,3.43,0x484241)
@@ -470,70 +471,161 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     flush(gems)
   }
 
-  const idol=new T.Group()
-  const shell=new T.Group()
-  scene.add(idol)
-  idol.add(shell)
-  const iron=new T.MeshStandardMaterial({color:0x1f2228,metalness:.22,roughness:.38})
-  const brass=new T.MeshStandardMaterial({color:0xffbe5e,metalness:.19,roughness:.36,emissive:0x381807})
-  const copper=new T.MeshStandardMaterial({color:0x564743,metalness:.19,roughness:.32,emissive:0x140704,flatShading:true})
-  const hot=new T.MeshBasicMaterial({color:0xffcf54,fog:false})
-  const white=new T.MeshBasicMaterial({color:0xfffbdf,fog:false})
-  function model(parent:T.Object3D,geometry:T.BufferGeometry,material:T.Material,x:number,y:number,z:number,casts=false){
+  const crawler=new T.Group()
+  const chassis=new T.Group()
+  crawler.add(chassis)
+  scene.add(crawler)
+  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.33,roughness:.56})
+  const armor=new T.MeshStandardMaterial({vertexColors:true,metalness:.17,roughness:.61})
+  const glowSteel=new T.MeshBasicMaterial({vertexColors:true,fog:false})
+  const sensor=new T.MeshBasicMaterial({color:0xc5ffeb,fog:false})
+  const springMetal=new T.MeshStandardMaterial({color:0xc1a998,metalness:.27,roughness:.44})
+  const armMetal=new T.MeshStandardMaterial({color:0x403b3d,metalness:.28,roughness:.57})
+  function model(parent:T.Object3D,geometry:T.BufferGeometry,material:T.Material,x=0,y=0,z=0,casts=false){
     const mesh=new T.Mesh(geometry,material)
     mesh.position.set(x,y,z)
     mesh.castShadow=casts
     parent.add(mesh)
     return mesh
   }
-  const casing=new T.LatheGeometry([[.48,0],[.50,.065],[.46,.135],[.391,.49],[.31,.631],[.166,.718],[.04,.718]].map(([x,y])=>new T.Vector2(x,y)),10,.32)
-  model(shell,casing,copper,0,-.12,0,true)
-  model(shell,new T.CylinderGeometry(.512,.55,.085,10),brass,0,-.11,0,true)
-  model(shell,new T.CylinderGeometry(.474,.50,.056,10),iron,0,-.18,0)
-  model(shell,new T.CylinderGeometry(.405,.47,.37,10),iron,0,.172,0)
-  model(shell,new T.CylinderGeometry(.488,.5,.032,10),brass,0,-.041,0)
-  model(shell,new T.CylinderGeometry(.37,.40,.024,10),brass,0,.362,0)
-  model(shell,new T.TorusGeometry(.122,.043,5,12),brass,0,.665,0)
-  model(shell,new T.CylinderGeometry(.146,.19,.095,10),iron,0,.573,0)
-  model(shell,new T.BoxGeometry(.148,.54,.08),hot,0,.159,.446)
-  model(shell,new T.BoxGeometry(.053,.46,.05),white,0,.159,.49)
-  const lamp=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff8823,transparent:true,opacity:.66,blending:T.AdditiveBlending,depthWrite:false}))
-  lamp.scale.set(.88,1.34,1)
-  lamp.position.set(0,.185,.60)
-  shell.add(lamp)
-  const coilPoints:T.Vector3[]=[]
-  for(let i=0;i<=54;i++){
-    const a=tau*3*i/54
-    coilPoints.push(new T.Vector3(.31*Math.cos(a),.25*i/54,.31*Math.sin(a)))
+  type Piece={geo:T.BufferGeometry;x:number;y:number;z:number;color:number;angle?:number}
+  const block=(x:number,y:number,z:number,w:number,h:number,d:number,color:number,angle=0):Piece=>
+    ({geo:new T.BoxGeometry(w,h,d),x,y,z,color,angle})
+  function panel(x:number,y:number,z:number,w:number,h:number,d:number,cut:number,color:number,angle=0):Piece{
+    const c=Math.min(cut,w*.39,h*.39)
+    const a=w*.5,b=h*.5
+    const shape=new T.Shape()
+    shape.moveTo(-a+c,b)
+    shape.lineTo(a-c,b)
+    shape.lineTo(a,b-c)
+    shape.lineTo(a,-b+c)
+    shape.lineTo(a-c,-b)
+    shape.lineTo(-a+c,-b)
+    shape.lineTo(-a,-b+c)
+    shape.lineTo(-a,b-c)
+    shape.closePath()
+    const geo=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false,curveSegments:1})
+    geo.translate(0,0,-d*.5)
+    return {geo,x,y,z,color,angle}
   }
-  const coil=model(idol,new T.TubeGeometry(new T.CatmullRomCurve3(coilPoints),54,.038,5,false),hot,0,-.39,0)
-  model(idol,new T.CylinderGeometry(.39,.436,.088,10),iron,0,-.405,0,true)
-  model(idol,new T.CylinderGeometry(.431,.438,.032,10),brass,0,-.425,0)
-  const relics=[
-    model(shell,new T.TorusGeometry(.255,.049,5,12),brass,0,.74,.06),
-    model(shell,new T.IcosahedronGeometry(.242),brass,-.55,.21,.1),
-    model(shell,new T.TorusGeometry(.56,.053,5,16),brass,0,-.105,0),
-    model(idol,new T.CylinderGeometry(.53,.58,.135,8),brass,0,-.36,0)
+  function assembly(parent:T.Object3D,mat:T.Material,pieces:Piece[],casts=false){
+    const geos=pieces.map(({geo,x,y,z,color,angle})=>{
+      const g=geo.index?geo.toNonIndexed():geo
+      if(angle)g.rotateZ(angle)
+      g.translate(x,y,z)
+      const n=g.getAttribute('position').count
+      const tint=new T.Color(color)
+      const data=new Float32Array(n*3)
+      for(let i=0;i<n;i++)tint.toArray(data,i*3)
+      g.setAttribute('color',new T.BufferAttribute(data,3))
+      if(g!==geo)geo.dispose()
+      return g
+    })
+    const geo=mergeGeometries(geos,false)!
+    geos.forEach(g=>g.dispose())
+    return model(parent,geo,mat,0,0,0,casts)
+  }
+  assembly(chassis,metal,[
+    panel(0,.198,0,1.06,.50,.81,.11,0x242a2e),
+    panel(0,.12,.402,.92,.33,.08,.055,0x111b22),
+    panel(0,-.067,0,.76,.14,.65,.042,0x322e2c),
+    block(0,.027,.467,.34,.041,.03,0x534b45),
+    block(0,-.015,.448,.27,.044,.034,0x2c2825),
+    block(-.45,.075,.43,.099,.16,.094,0x59463c),
+    block(.45,.075,.43,.099,.16,.094,0x59463c),
+    block(-.41,.302,.437,.14,.075,.059,0x222a2e),
+    block(.41,.302,.437,.14,.075,.059,0x222a2e)
+  ],true)
+  assembly(chassis,armor,[
+    panel(0,.405,-.005,.99,.19,.83,.064,0xc15c3b),
+    panel(0,.421,.412,.91,.118,.105,.05,0xe4814b),
+    panel(0,.483,-.011,.71,.059,.57,.023,0xe38d5a),
+    panel(-.461,.191,.008,.191,.37,.868,.056,0xbe5939),
+    panel(.461,.191,.008,.191,.37,.868,.056,0xbe5939),
+    block(-.48,.204,.452,.073,.155,.025,0xed925c),
+    block(.48,.204,.452,.073,.155,.025,0xed925c),
+    block(-.36,.059,.47,.14,.041,.036,0x9f572f),
+    block(.36,.059,.47,.14,.041,.036,0x9f572f),
+    block(0,.455,.469,.34,.016,.012,0xeeb572),
+    block(.329,.457,.466,.05,.019,.011,0xf1bd81),
+    block(-.329,.457,.466,.05,.019,.011,0xf1bd81)
+  ],true)
+  assembly(chassis,glowSteel,[
+    panel(0,.217,.458,.757,.134,.033,.033,0x154646),
+    panel(0,.217,.480,.678,.079,.018,.026,0x60d9c0),
+    block(0,.211,.489,.600,.027,.015,0xbaedda),
+    block(-.398,.090,.488,.045,.028,.031,0xffa15f),
+    block(.398,.090,.488,.045,.028,.031,0xffa15f)
+  ])
+  const slit=model(chassis,new T.BoxGeometry(.465,.021,.015),sensor,0,.224,.495)
+  const legs=[-1,1].map(side=>{
+    const foot=new T.Group()
+    crawler.add(foot)
+    assembly(foot,metal,[
+      panel(0,.024,0,.288,.134,.696,.039,0x333c43),
+      block(0,-.014,.017,.260,.040,.661,0x131919),
+      block(0,.053,.334,.227,.040,.068,0xc7bda8)
+    ],true)
+    assembly(foot,armor,[
+      panel(0,.083,.185,.232,.071,.267,.019,0x923e27),
+      block(0,.024,.364,.223,.021,.023,0xddd1b2)
+    ])
+    const arm=model(crawler,new T.BoxGeometry(.106,1,.144),armMetal,0,0,.24)
+    const spring=model(crawler,new T.CylinderGeometry(.043,.046,1,8),springMetal,0,0,.317)
+    const cap=assembly(foot,metal,[
+      ...[-.041,0,.041].map(y=>block(0,.126+y,.31,.111,.018,.106,0xd1c2ae))
+    ])
+    return {foot,arm,spring,cap,side}
+  })
+  const fittings=[
+    panel(0,.026,.0,.248,.13,.54,.042,0xffffff),
+    panel(0,.017,.0,.17,.288,.39,.038,0xffffff),
+    panel(0,.017,.0,.17,.288,.39,.038,0xffffff),
+    panel(0,0,.0,.34,.16,.37,.035,0xffffff)
   ]
-  relics[0].rotation.x=1.19
-  relics[2].rotation.x=Math.PI/2
-  const rimMats=[0xffca57,0x54daca,0xe16754,0x80bafe,0xb9e97b,0xfb8c55].map(color=>new T.MeshStandardMaterial({color,roughness:.4,emissive:new T.Color(color).multiplyScalar(.4)}))
-  function character(p:Player,o:Options,time:number) {
+  const mounts=fittings.map((f,i)=>{
+    const m=model(chassis,f.geo,metal)
+    const [x,y,z]=([
+      [0,.535,-.022],[-.48,.149,.29],[.48,.149,.29],[0,.005,.405]
+    ] as const)[i]
+    m.position.set(x,y,z)
+    return m
+  })
+  const rimMats=[0xffca57,0x54daca,0xe16754,0x80bafe,0xb9e97b,0xfb8c55].map(color=>new T.MeshStandardMaterial({color,roughness:.46,metalness:.18,emissive:new T.Color(color).multiplyScalar(.22)}))
+  let compression=0
+  function character(p:Player,o:Options,dt:number){
     const q=clamp(o.charge,0,1)
-    idol.position.set(p.x,p.y+.45,0)
-    idol.rotation.z=p.rot
-    shell.position.y=-.162*q
-    coil.scale.y=1-.74*q
-    hot.color.setHex(q>.9?0xfff6c0:0xff9c19)
-    coil.material=q>.75?hot:brass
-    lamp.material.opacity=.67+q*.32
+    const contact=p.grounded?clamp((p.impact-2)*.024,0,.54):0
+    compression=o.reduce?0:Math.max(contact,compression*Math.exp(-11*dt))
+    const squat=clamp(q*.152+compression*.18,0,.175)
+    const flight=p.grounded?0:clamp(-p.vy*.004,-.054,.054)
+    crawler.position.set(p.x,p.y+.45,0)
+    crawler.rotation.z=p.rot
+    chassis.position.y=-squat+flight*.6
+    for(const {foot,arm,spring,cap,side} of legs){
+      const lowerX=side*(.36+squat*.19+(o.reduce?0:flight*.38))
+      const lowerY=-.411+(p.grounded?0:.082+side*clamp(p.vx*.004,-.034,.034)+flight*.34)
+      const upperX=side*.335,upperY=.047+chassis.position.y
+      const dx=upperX-lowerX,dy=upperY-lowerY-.092
+      const length=Math.hypot(dx,dy)
+      foot.position.set(lowerX,lowerY,0)
+      foot.rotation.z=p.grounded||o.reduce?0:side*(.16+flight*2.3)
+      arm.position.set(lowerX+dx*.5,lowerY+.092+dy*.5,.234)
+      arm.rotation.z=-Math.atan2(dx,dy)
+      arm.scale.y=length
+      spring.position.set(lowerX+dx*.548,lowerY+.092+dy*.548,.328)
+      spring.rotation.z=arm.rotation.z
+      spring.scale.y=Math.max(.04,length*.76)
+      cap.position.y=length*.09
+    }
+    sensor.color.setHex(o.charge>1?0xffecaa:q>.42?0xe3fff2:0xb8ffe8)
+    slit.scale.x=1+.25*q
     for(let n=0;n<4;n++) {
       const id=o.relics[n]
-      relics[n].visible=!!id
+      mounts[n].visible=!!id
       if(!id)continue
       const k=(id.charCodeAt(0)+id.length)%rimMats.length
-      relics[n].material=rimMats[k]
-      relics[n].rotation.y=o.reduce?0:time*.8
+      mounts[n].material=rimMats[k]
     }
   }
   const dots=batch(new T.MeshBasicMaterial({fog:false,depthTest:false}),14,new T.SphereGeometry(1,7,5))
@@ -552,7 +644,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     }
     flush(dots)
   }
-  const sparks=batch(new T.MeshBasicMaterial({fog:false}),42,new T.OctahedronGeometry(1))
+  const sparks=batch(new T.MeshBasicMaterial({fog:false}),44,new T.OctahedronGeometry(1))
   const puff=new T.Mesh(new T.RingGeometry(.81,1,26),new T.MeshBasicMaterial({color:0xffdc8e,transparent:true,depthWrite:false,side:T.DoubleSide}))
   puff.rotation.x=-Math.PI/2
   scene.add(puff)
@@ -576,6 +668,12 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
         const s=(.46-t)*.107
         part(sparks,impactX+Math.cos(a)*v*t,impactY+(2+(i*9)%7)*t-11*t*t,Math.sin(a)*v*t,s,3*s,s,i%3===0?0xffffff:0xffbc46,a+5*t)
       }
+    }
+    if(!p.grounded&&!o.reduce&&Math.hypot(p.vx,p.vy)>10)for(let i=1;i<=8;i++){
+      const t=i*.01,side=i%2===0?-1:1
+      const r=(9-i)*.006, x=p.x+side*.23-p.vx*t
+      const y=p.y+.30-p.vy*t-3*t*t
+      part(sparks,x,y,.13,r,r*(p.vy<-12?2.9:2.15),r,i<4?0x8dfadc:0x478775,Math.atan2(-p.vx,p.vy))
     }
     flush(sparks)
   }
@@ -667,7 +765,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     hint.visible=p.y<7
     for(let i=1;i<badges.length;i++)badges[i].visible=Math.abs(p.y-i*50)<42
     ledges(p,o,time)
-    character(p,o,time)
+    character(p,o,dt)
     trajectory(p,o)
     burst(p,o,dt)
     renderer.render(scene,camera)

@@ -358,3 +358,7 @@ dialog footer button {width:100%}
   *,*::after,*::before {animation:none!important;transition:none!important}
 }
 .reduced *,.reduced *::after,.reduced *::before {animation:none!important;transition:none!important}
+
+.title-fallback {position:fixed;z-index:21;inset:0;display:grid;align-content:center;justify-items:center;gap:20px;padding:24px;background:#161614;color:#fff0d4;text-align:center}
+.title-fallback svg {width:min(70vw,430px);height:auto}
+.title-fallback p {color:#ccc0ac}
