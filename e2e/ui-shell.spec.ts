@@ -156,3 +156,32 @@ test('reduced motion chosen from the title persists without starting a run',asyn
   await expect(page.locator('#reduce')).toBeChecked();
   expect(await state(page)).toBeNull();
 });
+
+test('shared menu and Altar fit a notched short landscape viewport',async({browser,baseURL})=>{
+  const width=667,height=375,left=44,right=44,bottom=21;
+  const context=await browser.newContext({baseURL,viewport:{width,height},isMobile:true,hasTouch:true});
+  try{
+    const page=await context.newPage();
+    const cdp=await context.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,right,bottom,left}});
+    const safe=async(selector:string)=>{
+      const el=page.locator(selector);
+      await expect(el).toBeVisible();
+      const bounds=await el.boundingBox();
+      if(!bounds)throw Error('Missing safe-area bounds for '+selector);
+      expect(bounds.x,selector).toBeGreaterThanOrEqual(left-.1);
+      expect(bounds.x+bounds.width,selector).toBeLessThanOrEqual(width-right+.1);
+      expect(bounds.y+bounds.height,selector).toBeLessThanOrEqual(height-bottom+.1);
+      if(selector!=='#altar-dialog')expect(bounds.height,selector).toBeGreaterThanOrEqual(44);
+    };
+    await startAtTitle(page,'/?seed=2026-12-14');
+    await page.locator('#menu-title').evaluate(()=>document.fonts.ready);
+    for(const selector of ['#menu-start','#menu-help','#menu-records','#menu-settings'])await safe(selector);
+    await page.locator('#menu-start').tap();
+    await expect(page.locator('#altar-open')).toBeEnabled({timeout:30000});
+    await page.locator('#altar-open').tap();
+    for(const selector of ['#altar-dialog','#altar-dialog header [data-close]','#reroll','#altar-dialog footer [data-close]'])await safe(selector);
+    await page.locator('#altar-dialog footer [data-close]').tap();
+    await expect(page.locator('#altar-open')).toBeFocused();
+  }finally{await context.close()}
+});

@@ -34,6 +34,7 @@ type Options = {
   replay?: boolean
   illustrationReplayFrame?: NaraIllustrationOptions['illustrationReplayFrame']
   naraImpact?: NaraImpactState | null
+  naraRebound?: NaraImpactState | null
   clock?: number
   supportEdge?: number
   gravity?: number
@@ -1154,7 +1155,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   function stats() {
     const avatar=nara.illustration.state
     return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,shadows:renderer.shadowMap.enabled,
-      avatar:avatar.active?'illustrated':'rig',pose:avatar.pose,face:avatar.face,frame:avatar.frame,phase:avatar.phase}
+      avatar:avatar.active?'illustrated':'rig',pose:avatar.pose,face:avatar.face,frame:avatar.frame,phase:avatar.phase,guideDots:dots.count}
   }
   function dispose() {
     disposed=true

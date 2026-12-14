@@ -1,13 +1,13 @@
 import type {NaraMotionPose} from './nara-motion'
 
-export type NaraImpactState=Readonly<{age:number;facing:-1|1;anchorY:number}>
+export type NaraImpactState=Readonly<{age:number;facing:-1|1;anchorY:number;afterRebound?:true}>
 export type NaraImpactSample=Readonly<Pick<NaraMotionPose,'y'|'vx'|'vy'|'grounded'|'surface'|'impact'>>&{wall?:number}
 type ReplaySample=NaraImpactSample&{charge:number}
 export type NaraImpactReplayFrame=(index:number)=>ReplaySample
 
-type Contact=Readonly<{time:number;facing:-1|1;anchorY:number}>
+type Contact=Readonly<{time:number;facing:-1|1;anchorY:number;braced?:boolean;afterRebound?:true}>
 export const NARA_LONG_FALL_METERS=12
-export const NARA_IMPACT_WINDOW=.88
+export const NARA_IMPACT_WINDOW=.70
 export const NARA_REDUCED_IMPACT_WINDOW=.44
 const supportHeight=.12,supportVy=1.6,minimumApproach=6,returnHeight=.82,returnWindow=.70,clipHz=60
 const clean=(n:number)=>Number.isFinite(n)?n:0
@@ -18,6 +18,13 @@ function present(contact:Contact|null,p:NaraImpactSample,time:number,charge:numb
   if(!contact||charge>0||!isNear(p,contact))return null
   const age=time-contact.time
   if(age<0||age>=(reduce?NARA_REDUCED_IMPACT_WINDOW:NARA_IMPACT_WINDOW))return null
+  return {age,facing:contact.facing,anchorY:contact.anchorY,...(contact.afterRebound?{afterRebound:true}:null)}
+}
+
+function recoil(contact:Contact|null,p:NaraImpactSample,time:number,charge:number,reduce:boolean):NaraImpactState|null{
+  if(!contact?.braced||charge>0||p.grounded||Math.abs(p.y-contact.anchorY)>returnHeight)return null
+  const age=time-contact.time
+  if(age<0||age>=(reduce?.095:returnWindow))return null
   return {age,facing:contact.facing,anchorY:contact.anchorY}
 }
 
@@ -52,14 +59,14 @@ function createTracker(replay:boolean){
     const longDescent=peak-p.y>=NARA_LONG_FALL_METERS&&Math.max(fallSpeed,-previousVy,impact)>=minimumApproach
     if(!contact&&charge<=0){
       if(touchdown&&(longDescent||(pending&&Math.abs(p.y-pending.anchorY)<=supportHeight))){
-        contact={time:clock,anchorY:p.y,facing:pending?.facing??facing}
+        contact={time:clock,anchorY:p.y,facing:pending?.facing??facing,...(pending?.braced?{afterRebound:true}:null)}
         pending=null
-      }else if(highRebound&&longDescent){pending={time:clock,anchorY:p.y,facing}}
+      }else if(highRebound&&longDescent){pending={time:clock,anchorY:p.y,facing,braced:vy<=7&&p.surface!=='bounce_pad'}}
     }
     if(p.grounded||highRebound){peak=p.y;fallSpeed=0;facing=1}
     time=clock;previousY=p.y;previousVy=vy;previousGrounded=p.grounded
   }
-  return {observe,reset,get contact(){return contact}}
+  return {observe,reset,get contact(){return contact},get pending(){return pending}}
 }
 
 export function createNaraImpact(){
@@ -67,21 +74,22 @@ export function createNaraImpact(){
   return {
     observe:tracker.observe,
     reset:tracker.reset,
-    sample(p:NaraImpactSample,clock:number,charge:number,reduce:boolean){return present(tracker.contact,p,clock,charge,reduce)}
+    sample(p:NaraImpactSample,clock:number,charge:number,reduce:boolean){return present(tracker.contact,p,clock,charge,reduce)},
+    rebound(p:NaraImpactSample,clock:number,charge:number,reduce:boolean){return recoil(tracker.pending,p,clock,charge,reduce)}
   }
 }
 
 export function createNaraReplayImpact(){
-  let reader:NaraImpactReplayFrame|undefined,frames=0,contacts:(Contact|null)[]=[],lastGrounded=false
+  let reader:NaraImpactReplayFrame|undefined,frames=0,contacts:(Contact|null)[]=[],rebounds:(Contact|null)[]=[],lastGrounded=false
   function bind(read:NaraImpactReplayFrame,length:number){
     if(reader===read&&frames===length)return
-    reader=read;frames=length;contacts=[];lastGrounded=false
+    reader=read;frames=length;contacts=[];rebounds=[];lastGrounded=false
     const tracker=createTracker(true)
     for(let i=0;i<length;i++){
       const frame=read(i)
       lastGrounded=frame.grounded
       tracker.observe(frame,i/clipHz,frame.charge)
-      contacts.push(tracker.contact)
+      contacts.push(tracker.contact);rebounds.push(tracker.pending)
     }
   }
   return {
@@ -90,6 +98,11 @@ export function createNaraReplayImpact(){
       const index=Math.max(0,Math.min(length-1,Math.floor(clock*clipHz)))
       return present(contacts[index]??null,p,clock,charge,reduce)
     },
+    rebound(p:NaraImpactSample,clock:number,charge:number,reduce:boolean,read:NaraImpactReplayFrame,length:number){
+      bind(read,length)
+      const index=Math.max(0,Math.min(length-1,Math.floor(clock*clipHz)))
+      return recoil(rebounds[index]??null,p,clock,charge,reduce)
+    },
     tail(read:NaraImpactReplayFrame,length:number,reduce:boolean){
       if(!length)return 0
       bind(read,length)
@@ -97,6 +110,6 @@ export function createNaraReplayImpact(){
       if(!contact||!lastGrounded)return 0
       return Math.max(0,contact.time+(reduce?NARA_REDUCED_IMPACT_WINDOW:NARA_IMPACT_WINDOW)-length/clipHz)
     },
-    reset(){reader=undefined;frames=0;contacts=[];lastGrounded=false}
+    reset(){reader=undefined;frames=0;contacts=[];rebounds=[];lastGrounded=false}
   }
 }

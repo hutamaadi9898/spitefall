@@ -24,9 +24,16 @@ const rows:Readonly<Record<NaraFrameTrack,number>>={
 }
 const idleHolds=[52,25,30,19,23,4,5,13,24] as const
 const idlePeriod=idleHolds.reduce((total,hold)=>total+hold,0)
-const fallLoop=[3,4,5,4] as const
-const sprawlBeats=[0,.048,.115,.195,.500,.565,.654,.755] as const
-const contactHold=.122,releaseHold=.110,recoverHold=.193
+const apexKeys=[0,1,3] as const
+const landingBeats=[0,.050] as const
+const landingKeys=[1,3] as const
+const recoverBeats=[0,.082,.151] as const
+const recoverKeys=[0,2,3] as const
+const sprawlBeats=[0,.052,.112,.186,.389,.469,.544,.618] as const
+const riseBeats=[0,.070,.178] as const
+const fallSpeedBeats=[0,4.2,7.1,9.7] as const
+const fallBeats=[0,.104,.211,.314] as const
+const fallKeys=[0,1,3,4] as const
 const clean=(n:number|undefined)=>typeof n==='number'&&Number.isFinite(n)?n:0
 const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x))
 const positive=(n:number|undefined)=>Math.max(0,clean(n))
@@ -44,16 +51,10 @@ function idle(clock:number){
   }
   return 0
 }
-function falling(clock:number,age?:number){
-  const elapsed=tick(age===undefined?clock:positive(age))
-  if(age!==undefined&&elapsed<24)return Math.floor(elapsed/4)
-  const settled=age===undefined?elapsed:elapsed-24
-  return fallLoop[Math.floor(settled/5)%fallLoop.length]
-}
-function impactFrame(age:number){
-  let frame=0
-  for(let i=1;i<sprawlBeats.length&&age>=sprawlBeats[i];i++)frame=i
-  return frame
+function beat(beats:readonly number[],value:number){
+  let index=0
+  while(index+1<beats.length&&value>=beats[index+1])index++
+  return index
 }
 function exposure(o:NaraFrameOptions,track:NaraFrameTrack){
   const clock=positive(o.clock),age=positive(o.age),vy=clean(o.vy)
@@ -64,16 +65,17 @@ function exposure(o:NaraFrameOptions,track:NaraFrameTrack){
       const limit=.30+.70*strength
       return pick(5,Math.min(limit,o.age===undefined?limit:progress(age,.155)))
     }
-    case 'launch':return pick(4,progress(age,releaseHold))
-    case 'rise':return pick(4,Number.isFinite(o.vy)?progress(14.3-vy,12.2):progress(age,.35))
-    case 'apex':return pick(4,Number.isFinite(o.vy)?progress(2.10-vy,3.95):progress(age,.163))
-    case 'fall':{
-      if(o.age===undefined&&Number.isFinite(o.vy)&&vy>-11.45)return pick(6,progress(-vy-1.8,9.65))
-      return falling(clock,o.age)
-    }
-    case 'land':return pick(4,progress(age,contactHold))
-    case 'recover':return pick(4,progress(age,recoverHold))
-    case 'sprawl':return impactFrame(positive(o.impact?.age))
+    case 'launch':
+      return age<.043?2:3
+    case 'rise':
+      return Number.isFinite(o.vy)?vy>11.8?1:vy>6.3?2:3:1+beat(riseBeats,age)
+    case 'apex':
+      return Number.isFinite(o.vy)?vy>1.13?0:vy>-.32?1:3:apexKeys[pick(3,progress(age,.163))]
+    case 'fall':
+      return fallKeys[Number.isFinite(o.vy)?beat(fallSpeedBeats,-vy):beat(fallBeats,age)]
+    case 'land': return landingKeys[beat(landingBeats,age)]
+    case 'recover': return recoverKeys[beat(recoverBeats,age)]
+    case 'sprawl': return beat(sprawlBeats,positive(o.impact?.age))
   }
 }
 export function selectIllustrationFrame(o:NaraFrameOptions):NaraIllustrationFrame{

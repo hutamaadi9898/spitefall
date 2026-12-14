@@ -466,7 +466,7 @@ export function createNaraRig(scene:T.Scene){
     pelvis.visible=!illustrated
     for(let i=0;i<socketBadges.length;i++){
       const badge=socketBadges[i],mount=mounts[i]
-      badge.visible=illustrated&&mount.visible&&illustration.state.phase!=='sprawl'
+      badge.visible=illustrated&&mount.visible&&illustration.state.phase!=='sprawl'&&illustration.state.phase!=='recoil'
       if(!badge.visible)continue
       mount.getWorldPosition(badge.position)
       const side=illustration.state.face

@@ -89,3 +89,13 @@ Nara's visible size is 28% larger, with the same foot contact, camera, aim guide
 The six original animation source sheets were generated against Nara's existing original cutouts: planted breathing/glance/blink; progressive charge and leg drive; ascent and tuck; descent, brace, and contact; forward sprawl and kneeling recovery; asymmetric falling and post-impact settle. Prompts preserve the teal goggles and waistcoat, short bob, scarf, work pants, and spring boots, with consistent canvas, three-quarter facing and actual alpha.
 
 A descent of at least 12 m with qualifying contact can trigger a presentation-only sprawl. A short airborne rebound must finish before the prone drawings play on the surface. A new jump cancels the flourish immediately; controls and rewards do not wait on the animation. A replay can show the finishing motion on its last grounded frame without changing the recorded samples or replay format.
+
+## 0.9.1: Normal-speed motion and UI audit
+
+For motion, the acceptance view is the full game canvas at its normal camera and original speed. Compare the same daily seed, quick Space tap, and controlled 55 m drop. The zoomed slow-motion detail from 0.9 is not an acceptance view.
+
+The ordinary launch no longer displays grounded crouch drawings in midair; sustained descent settles into one braced silhouette instead of cycling the kicking drawings. On a qualifying hard landing with a small rebound, a tucked recoil starts with the first bounce and follows the actual body height. The prone sequence plays only near the actual support, finishes faster, and no longer shows the passive jump arc while Nara is down. A new jump remains available as soon as physics permits. Reduced Motion retains its short static cue. There are no changes to collision, jump trajectory, rewards, or the replay format.
+
+The UI pass covers 320 px and 390 px portrait, 667 × 375 landscape with simulated device cutouts, and desktop keyboard, mouse, and dialogs. The short landscape title keeps its primary actions reachable, and Altar uses the actual cutout-safe viewport. Tab still opens Altar on a safe ledge; Shift+Tab goes to the run controls without activating a relic. Canceling a nested reset or report returns to Settings and leaves the simulation paused. Replay removes the live game from the tab order and returns focus to the control that opened it.
+
+Browser QA uses Chromium and simulated mobile viewports, not physical-device GPU or notch measurements. The final motion clip is 30 sampled game frames per second, played at the same rate, with no digital crop, close-up, or speed change.

@@ -5,7 +5,7 @@ interface Debug {
     ticks:number;spite:number;peak:number;replayFrames:number;
     player:{x:number;y:number;vx:number;vy:number;grounded:boolean;settled:boolean;canLaunch:boolean};
   };
-  stats:{avatar:string;pose:string;phase:string;frame:number};
+  stats:{avatar:string;pose:string;phase:string;frame:number;guideDots:number};
 }
 type AnimationWindow=Window&{
   __spitefall?:Debug;
@@ -113,6 +113,7 @@ test('a real long fall sprawls and recovers without changing the landing',async(
     else expect(artFrames).toBe(1);
     expect(prone.every(({stats})=>stats.avatar==='illustrated'&&stats.frame>=0)).toBe(true);
     expect(prone.some(({state})=>state.player.grounded)).toBe(true);
+    expect(prone.every(({stats})=>stats.guideDots===0)).toBe(true);
     expect(mode.lastSprawl).toBeLessThan(mode.final.state.ticks);
     expect(mode.final.stats.phase).toBe('idle');
     expect(mode.final.state.player.canLaunch).toBe(true);
@@ -122,6 +123,10 @@ test('a real long fall sprawls and recovers without changing the landing',async(
     const {vx,vy}=mode.final.state.player;
     expect(Math.abs(vx)+Math.abs(vy)).toBeLessThan(.10);
   }
+  const recoil=trace.frames.filter(({stats})=>stats.phase==='recoil');
+  expect(recoil.length).toBeGreaterThan(0);
+  expect(recoil.every(({state})=>!state.player.grounded)).toBe(true);
+  expect(recoil[0].state.ticks).toBeLessThan(trace.frames.find(({stats})=>stats.phase==='sprawl')!.state.ticks);
   expect(trace.final.state.player.x).toBeCloseTo(reduced.final.state.player.x,1);
   expect(trace.final.state.player.y).toBeCloseTo(reduced.final.state.player.y,2);
   expect(trace.final.state.spite).toBe(reduced.final.state.spite);

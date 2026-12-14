@@ -20,6 +20,7 @@
   color:var(--sf-ink);
   background:linear-gradient(155deg,var(--sf-air),var(--sf-surface) 56%);
   scrollbar-width:thin;
+  scroll-padding-block:calc(env(safe-area-inset-top) + 7px) calc(env(safe-area-inset-bottom) + 12px);
   -webkit-text-size-adjust:100%;
 }
 
@@ -364,6 +365,13 @@
   .sf-title-ticket {margin-bottom:9px}
   #menu-screen #menu-start,#menu-screen #menu-resume {min-height:46px}
   .sf-title-links {margin-top:3px}
+}
+
+@media (max-height:420px) and (orientation:landscape) {
+  .sf-title-content {padding-block-start:calc(env(safe-area-inset-top) + 10px)}
+  .sf-title-masthead {margin-bottom:8px}
+  .sf-title-ticket {margin-bottom:7px}
+  .sf-title-links {column-gap:12px}
 }
 
 #menu-screen button:active:not(:disabled) {transform:none}

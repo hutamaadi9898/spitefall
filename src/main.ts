@@ -48,8 +48,9 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   const naraImpact=createNaraImpact(),replayImpact=createNaraReplayImpact();
   let illustrationReplayFrame:NaraImpactReplayFrame|undefined;
   let replay:FallClip|null=null,replaying=false,replayRunning=false,elapsedReplay=0,exporter:MediaRecorder|null=null,exportSequence=0;
+  let replayOpener:HTMLElement|null=null;
   let won=false,started=false,elapsed=0,stopTime=0,summitTime=0,ticks=0,acc=0;
-  let startedKey=false,chargeStart=0,heldSeconds=0,aim=.27,charge=0,aiming=0,resetHold=0;
+  let startedKey=false,chargeStart=0,heldSeconds=0,aim=.27,charge=0,aiming=0,resetHold=0,shiftRelic=false;
   let drag:{id:number,x:number,y:number,moved:boolean,initialAim:number,deadZone:number}|null=null;
   let aimedFrom=-1,aimedX=0,aimedTo=-1,quickPower=defaultTapPower,steered=false,buttonPower=defaultTapPower;
   let steerDirection=0,nextSteer=0,steerSteps=0,manualHintShown=false;
@@ -91,14 +92,16 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     const activeDrag=drag;drag=null;
     if(activeDrag)aim=activeDrag.initialAim;
     if(activeDrag&&canvas.hasPointerCapture(activeDrag.id))canvas.releasePointerCapture(activeDrag.id);
-    keys.clear();aiming=0;steerDirection=0;nextSteer=0;steerSteps=0;startedKey=false;jumpInput=null;chargeStart=0;heldSeconds=0;resetHold=0;charge=0;
+    keys.clear();aiming=0;steerDirection=0;nextSteer=0;steerSteps=0;startedKey=false;jumpInput=null;chargeStart=0;heldSeconds=0;resetHold=0;charge=0;shiftRelic=false;
   }
   const dialog=(id:string)=>$<HTMLDialogElement>(id);
   function showDialog(id:string){
     const el=dialog(id);
     if(!el||el.open)return;
     if(replaying)exitReplay();
-    for(const old of document.querySelectorAll<HTMLDialogElement>('dialog[open]'))old.close();
+    const fromSettings=dialog('settings-dialog')?.open;
+    const nested=(id==='summit-dialog'&&fromSettings)||(id==='reset-dialog'&&(fromSettings||dialog('summit-dialog')?.open));
+    if(!nested)for(const old of document.querySelectorAll<HTMLDialogElement>('dialog[open]'))old.close();
     resetInput();el.showModal();
   }
   let wasDialog=false;
@@ -217,18 +220,21 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   });
   window.addEventListener('resize',scheduleFrame);
   window.addEventListener('pointerdown',foley.unlock,{once:true});
+  window.addEventListener('pointerdown',()=>{shiftRelic=false},true);
   window.addEventListener('keydown',foley.unlock,{once:true});
   const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&t.matches('button,input,select,textarea,a,summary,[contenteditable]');
   const aimKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight']);
   window.addEventListener('keydown',e=>{
+    if(e.code!=='ShiftLeft'&&e.shiftKey)shiftRelic=false;
     if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
     if(replaying&&e.code==='Escape'){e.preventDefault();closeReplayFromInput();return}
     if(e.code==='Escape'&&!menuPaused&&!document.querySelector('dialog[open]')){
       e.preventDefault();shell.showTitle();return;
     }
     if(!canPlay()||typing(e.target))return;
-    if(e.code==='Tab'&&!e.shiftKey&&physics.player().safe){
-      e.preventDefault();openAltar();return;
+    if(e.code==='Tab'&&e.target===canvas){
+      if(e.shiftKey){e.preventDefault();$('run-menu')?.focus();return}
+      if(physics.player().safe){e.preventDefault();openAltar();return}
     }
     if(aimKeys.has(e.code)||e.code==='Space')launchGuide.input('keyboard');
     if(aimKeys.has(e.code)||['Space','KeyE','ShiftLeft','KeyR'].includes(e.code))e.preventDefault();
@@ -239,11 +245,13 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
       const direction=e.code==='KeyA'||e.code==='ArrowLeft'?-1:1;
       moveAim(direction);steerDirection=direction;nextSteer=aimRepeatDelay;steerSteps=0;
     }
-    if(e.code==='KeyE'||e.code==='ShiftLeft')active();
-    if(e.code==='KeyV')viewReplay();
+    if(e.code==='KeyE')active();
+    if(e.code==='ShiftLeft')shiftRelic=true;
+    if(e.code==='KeyV')viewReplay(canvas);
   });
   window.addEventListener('keyup',e=>{
     keys.delete(e.code);
+    if(e.code==='ShiftLeft'&&shiftRelic){shiftRelic=false;if(!typing(e.target))active()}
     if(e.code==='Space'&&jumpInput==='keyboard'){e.preventDefault();release('keyboard')}
     if(e.code==='KeyR')resetHold=0;
   });
@@ -439,20 +447,22 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   function exitReplay(){
     exportSequence++;
     if(exporter?.state==='recording')exporter.stop();
-    exporter=null;replaying=false;replayRunning=false;elapsedReplay=0;visible('replay',false);
-    const b=$<HTMLButtonElement>('save-clip');if(b){b.disabled=false;b.textContent='Save WebM'}
+    if(replaying)canvas.inert=false;
+    exporter=null;replaying=false;replayRunning=false;elapsedReplay=0;replayOpener=null;visible('replay',false);
+    const b=$<HTMLButtonElement>('save-clip');if(b){b.disabled=false;b.textContent='Save clip (.webm)'}
     renderTime=0;scheduleFrame();
   }
-  function viewReplay(){
+  function viewReplay(opener:HTMLElement){
     if(!replay?.length||!canPlay())return;
-    resetInput();elapsedReplay=0;replaying=true;replayRunning=true;visible('replay',true);
+    resetInput();replayOpener=opener;canvas.inert=true;elapsedReplay=0;replaying=true;replayRunning=true;visible('replay',true);
     replayControls();renderTime=0;scheduleFrame();$('replay-exit')?.focus();
   }
-  ui('replay-open',viewReplay);
+  ui('replay-open',()=>viewReplay($('replay-open')));
   function closeReplayFromInput(){
+    const opener=replayOpener??canvas;
     exitReplay();
     visible('replay-open',!!replay?.length);
-    $('replay-open')?.focus();
+    opener.focus({preventScroll:true});
   }
   ui('replay-exit',closeReplayFromInput);
   ui('replay-play',()=>{
@@ -467,7 +477,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     exporter=capture(canvas,blob=>{
       if(id!==exportSequence)return;
       downloadBlob(blob,'spitefall-fall-'+seed+'.webm');
-      if(b){b.disabled=false;b.textContent='Save WebM'}
+      if(b){b.disabled=false;b.textContent='Save clip (.webm)'}
       replayControls();
     });
     if(!exporter){if(b)b.textContent='WebM unavailable';return}
@@ -652,15 +662,17 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     const mods=eco.mods(p.surface,includeCharge);
     const closeGate=world.gates.find(g=>Math.abs(g.y-pose.y)<18);
     const weather=climate(weathers[world.biomeFor(p.y)]??'',ticks*step,p);
-    const idlePreview=!replaying&&p.grounded&&p.canLaunch&&!includeCharge&&!drag&&(p.y<starterAssistHeight||steered);
+    const reduce=reduced(), replayFrame=replaying&&replay?.length?illustrationReplayFrame:undefined;
+    const impactPose=replayFrame&&replay?replayImpact.sample(pose,elapsedReplay,includeCharge,reduce,replayFrame,replay.length):
+      naraImpact.sample(p,ticks*step,includeCharge,reduce);
+    const reboundPose=replayFrame&&replay?replayImpact.rebound(pose,elapsedReplay,includeCharge,reduce,replayFrame,replay.length):
+      naraImpact.rebound(p,ticks*step,includeCharge,reduce);
+    const idlePreview=(!impactPose||aiming!==0)&&!replaying&&p.grounded&&p.canLaunch&&!includeCharge&&!drag&&(p.y<starterAssistHeight||steered);
     const previewPower=idlePreview?quickPower:includeCharge;
     const ledge=!replaying&&p.grounded?platforms[p.platformIndex]:undefined;
     const edgeOffset=ledge?p.x-ledge.x:0;
     const supportEdge=ledge&&ledge.w>0?Math.sign(edgeOffset)*clamp((Math.abs(edgeOffset)/(ledge.w*.5)-.55)/.4,0,1):0;
-    const reduce=reduced(), replayFrame=replaying&&replay?.length?illustrationReplayFrame:undefined;
-    const impactPose=replayFrame&&replay?replayImpact.sample(pose,elapsedReplay,includeCharge,reduce,replayFrame,replay.length):
-      naraImpact.sample(p,ticks*step,includeCharge,reduce);
-    renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,previewPower))*(mods.speed??1)*(previewPower>1?1.1:1),charge:includeCharge,aim:replaying?0:aim,replay:replaying,clock:replaying?elapsedReplay:ticks*step,supportEdge,illustrationReplayFrame:replayFrame,naraImpact:impactPose,previewHint:idlePreview,preview:!replaying&&p.grounded&&(idlePreview||includeCharge>0)&&!mods.hideTrajectory,reduce,quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
+    renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,previewPower))*(mods.speed??1)*(previewPower>1?1.1:1),charge:includeCharge,aim:replaying?0:aim,replay:replaying,clock:replaying?elapsedReplay:ticks*step,supportEdge,illustrationReplayFrame:replayFrame,naraImpact:impactPose,naraRebound:reboundPose,previewHint:idlePreview,preview:!replaying&&p.grounded&&(idlePreview||includeCharge>0)&&!mods.hideTrajectory,reduce,quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
     foley.update(p.vy,charge,!canSim());
     paintCharge();
     const moving=canSim()||(replaying&&replayRunning);

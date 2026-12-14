@@ -38,15 +38,19 @@ describe('Nara illustrated exposure scheduler',()=>{
     expect(f('load',{charge:.15,age:4}).subframe).toBeLessThan(4)
     expect(f('load',{charge:1.1,age:4}).subframe).toBe(4)
   })
-  it('runs every release, air, impact and recovery exposure and holds stage endpoints',()=>{
-    for(const [pose,seconds] of [['launch',.11],['land',.122],['recover',.193]] as const){
-      expect(unique(seq(seconds).map(age=>f(pose,{age}).subframe))).toEqual([0,1,2,3])
+  it('uses only airborne release drawings, separates descent from a looping kick, and holds pose endpoints',()=>{
+    expect(unique(seq(.11).map(age=>f('launch',{age}).subframe))).toEqual([2,3])
+    for(const [pose,seconds,expected] of [['land',.122,[1,3]],['recover',.193,[0,2,3]]] as const){
+      expect(unique(seq(seconds).map(age=>f(pose,{age}).subframe))).toEqual(expected)
       expect(f(pose,{age:seconds*3}).subframe).toBe(3)
     }
-    expect(unique(seq(12.2).map(d=>f('rise',{vy:14.3-d}).subframe))).toEqual([0,1,2,3])
-    expect(unique(seq(3.95).map(d=>f('apex',{vy:2.1-d}).subframe))).toEqual([0,1,2,3])
-    expect(unique(seq(24/60).map(age=>f('fall',{age}).subframe))).toEqual([0,1,2,3,4,5])
-    expect(unique(seq(4).map(clock=>f('fall',{clock,age:clock+.8}).subframe))).toEqual([3,4,5])
+    expect(unique(seq(12.2).map(d=>f('rise',{vy:14.3-d}).subframe))).toEqual([1,2,3])
+    expect(unique(seq(3.95).map(d=>f('apex',{vy:2.1-d}).subframe))).toEqual([0,1,3])
+    const descent=seq(45).map(d=>f('fall',{vy:-1.85-d}).subframe)
+    expect([...new Set(descent)]).toEqual([0,1,3,4])
+    expect(descent.every((x,i)=>!i||x>=descent[i-1])).toBe(true)
+    expect(unique(seq(4).map(clock=>f('fall',{clock,age:clock+.8,vy:-22}).subframe))).toEqual([4])
+    expect(unique(seq(4).map(clock=>f('fall',{clock,age:clock+.8}).subframe))).toEqual([4])
   })
   it('repeats the same replay frame after arbitrary seeks and ignores unrelated frame phase age',()=>{
     for(const pose of ['idle','load','launch','rise','apex','land','recover','fall'] as const){
@@ -60,9 +64,13 @@ describe('Nara illustrated exposure scheduler',()=>{
   it('uses real impact flags before the generic pose, retaining the base pose for replay and diagnostics',()=>{
     const impact={age:0}
     expect(f('land',{impact})).toEqual({pose:'land',track:'sprawl',row:8,subframe:0,index:40})
-    expect(unique(seq(.88).map(age=>f('land',{impact:{age}}).subframe))).toEqual([0,1,2,3,4,5,6,7])
-    expect(f('idle',{impact:{age:.50}}).subframe).toBe(4)
-    expect(f('idle',{impact:{age:.59}}).subframe).toBe(5)
+    for(const offset of [0,1/120,1/60,1/40]){
+      const observed30Hz=Array.from({length:21},(_,i)=>offset+i/30)
+      expect(unique(observed30Hz.map(age=>f('land',{impact:{age}}).subframe))).toEqual([0,1,2,3,4,5,6,7])
+    }
+    expect(f('idle',{impact:{age:.30}}).subframe).toBe(3)
+    expect(f('idle',{impact:{age:.50}}).subframe).toBe(5)
+    expect(f('idle',{impact:{age:.59}}).subframe).toBe(6)
     expect(f('recover',{impact:null}).track).toBe('recover')
     expect(f('land',{impact:null}).track).toBe('land')
   })
@@ -73,7 +81,7 @@ describe('Nara illustrated exposure scheduler',()=>{
     expect(f('load',{...opts,charge:.94,age:1.9}).subframe).toBe(2)
     expect(f('land',{...opts,impact:{age:.2}}).subframe).toBe(6)
     expect(f('land',{reduce:true,baseColumns:{land:999}}).subframe).toBe(3)
-    expect(f('rise',{clock:NaN,age:Infinity,vy:NaN}).subframe).toBe(0)
+    expect(f('rise',{clock:NaN,age:Infinity,vy:NaN}).subframe).toBe(1)
     expect(f('idle',{clock:-7}).subframe).toBe(0)
   })
 })

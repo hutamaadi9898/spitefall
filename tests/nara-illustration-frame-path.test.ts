@@ -28,8 +28,10 @@ it('drives the authored exposures with a real 120-Hz Rapier jump and replays exa
     expect(w.player().y).toBeCloseTo(3.4,2)
     expect(shown.size).toBe(NARA_FRAME_ROWS.length)
     expect(shown.get('idle')?.size).toBe(9)
-    for(const track of ['load','launch','rise','apex','fall','land','recover'] as const)
+    expect([...(shown.get('launch')??[])]).toEqual([2,3])
+    for(const track of ['load','rise','apex','fall','recover'] as const)
       expect(shown.get(track)?.size,track).toBeGreaterThanOrEqual(3)
+    expect([...(shown.get('land')??[])]).toEqual([1,3])
     const at=(index:number)=>{
       const s=frames[Math.min(frames.length-1,Math.max(0,index))]
       return {...s.p,charge:s.charge}

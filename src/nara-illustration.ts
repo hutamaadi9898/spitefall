@@ -1,11 +1,11 @@
 import * as T from 'three'
 import {createNaraIllustrationMotion} from './nara-illustration-motion'
-import {selectIllustrationFrame,type NaraFrameTrack} from './nara-illustration-frames'
+import {selectIllustrationFrame,NARA_FRAME_STARTS,type NaraFrameTrack} from './nara-illustration-frames'
 import type {NaraImpactState} from './nara-impact'
 
 type Paint = ReturnType<typeof createNaraIllustrationMotion>['step']
 type Player = Parameters<Paint>[0]&{x:number;y:number;rot:number;grounded:boolean}
-type Options = Parameters<Paint>[1]&{supportEdge?:number;naraImpact?:NaraImpactState|null}
+type Options = Parameters<Paint>[1]&{supportEdge?:number;naraImpact?:NaraImpactState|null;naraRebound?:NaraImpactState|null}
 type RigPose = Parameters<Paint>[3]
 type Pose = ReturnType<Paint>['pose']
 
@@ -17,6 +17,7 @@ const soleX=84,soleY=176
 const physicalPivot=.45
 const baseColumns={idle:0,load:3,launch:3,rise:2,apex:2,fall:5,land:2,recover:1,sprawl:3}
 const airPivotY=113
+const terminalFallCell=30,terminalFallPivotY=125
 const clamp=T.MathUtils.clamp
 let cachedImage:Promise<HTMLImageElement|null>|undefined
 
@@ -71,7 +72,7 @@ export function createNaraIllustration(scene:T.Scene){
 
   let atlas:T.Texture|undefined
   let requested=false,dead=false,frame=-1,shownFace:1|-1=1
-  const state={active:false,pose:'idle' as Pose,phase:'idle' as NaraFrameTrack,face:1 as -1|1,frame:-1,grounded:false}
+  const state={active:false,pose:'idle' as Pose,phase:'idle' as NaraFrameTrack|'recoil',face:1 as -1|1,frame:-1,grounded:false}
   function mount(image:HTMLImageElement|null){
     if(!image||dead)return
     const map=new T.Texture(image)
@@ -90,9 +91,12 @@ export function createNaraIllustration(scene:T.Scene){
   function render(p:Player,o:Options,dt:number,v:RigPose){
     const s=playerMotion.step(p,o,dt,v)
     state.pose=s.pose
-    const pose=selectIllustrationFrame({pose:s.pose,clock:o.clock??0,age:s.phaseAge,charge:o.charge,vy:p.vy,reduce:o.reduce,impact:o.naraImpact,baseColumns})
-    const face=o.naraImpact?.facing??s.face
-    state.phase=pose.track
+    const impact=o.naraImpact
+    const exposureImpact=impact?.afterRebound?{age:impact.age+.052}:impact
+    const pose=selectIllustrationFrame({pose:s.pose,clock:o.clock??0,age:s.phaseAge,charge:o.charge,vy:p.vy,reduce:o.reduce,impact:exposureImpact,baseColumns})
+    const rebound=o.naraRebound
+    const face=o.naraImpact?.facing??rebound?.facing??s.face
+    state.phase=rebound?'recoil':pose.track
     state.face=face
     state.grounded=p.grounded
     if(!requested){
@@ -101,7 +105,7 @@ export function createNaraIllustration(scene:T.Scene){
     }
     if(!atlas||dead)return false
 
-    const index=pose.index
+    const index=rebound?NARA_FRAME_STARTS.sprawl:pose.index
     if(frame!==index||shownFace!==face){
       const x=(index%columns)*cellW,y=Math.floor(index/columns)*cellH
       const u=(cellW-1)/imageW
@@ -110,13 +114,15 @@ export function createNaraIllustration(scene:T.Scene){
       frame=index
       shownFace=face
     }
-    const scale=clamp(s.scale,.965,1.04)*artUnit
     const onGround=p.grounded||Boolean(o.naraImpact)
-    const y=o.naraImpact?.anchorY??p.y
-    art.center.set((shownFace>0?soleX:cellW-soleX)/cellW,1-(onGround?soleY:airPivotY)/cellH)
-    art.position.set(p.x,y+(onGround?.002:physicalPivot+clamp(s.offsetY,-.035,.035)),.022)
+    const fromSoles=onGround||Boolean(rebound)||pose.track==='land'||(pose.track==='launch'&&pose.subframe<2)
+    const scale=(fromSoles?1:clamp(s.scale,.965,1.04))*artUnit
+    const y=impact?.anchorY??p.y
+    const pivotY=fromSoles?soleY:index===terminalFallCell?terminalFallPivotY:airPivotY
+    art.center.set((shownFace>0?soleX:cellW-soleX)/cellW,1-pivotY/cellH)
+    art.position.set(p.x,y+(fromSoles?.002:physicalPivot+clamp(s.offsetY,-.035,.035)),.022)
     art.scale.set(cellW*scale,cellH*scale,1)
-    mat.rotation=o.naraImpact?0:p.rot+(onGround?0:clamp(s.tilt,-.09,.09))
+    mat.rotation=o.naraImpact?0:rebound?clamp(p.rot,-.12,.12):p.rot+(onGround?0:clamp(s.tilt,-.09,.09))
     art.visible=true
     const edge=o.replay?0:clamp(o.supportEdge??0,-1,1)
     shadow.visible=onGround

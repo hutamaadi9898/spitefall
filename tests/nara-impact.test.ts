@@ -55,13 +55,30 @@ describe('Nara non-blocking long-fall presentation',()=>{
     const hardStrike={...air,y:-.00038,vy:5.36627,impact:48.567,surface:'concrete'}
     tracker.observe(hardStrike,2.217)
     expect(tracker.sample(hardStrike,2.217,0,false)).toBeNull()
+    expect(tracker.rebound(hardStrike,2.217,0,false)).toMatchObject({age:0,facing:-1})
     const crest={...air,y:.58808,vy:.12}
     tracker.observe(crest,2.433)
     expect(tracker.sample(crest,2.433,0,false)).toBeNull()
+    expect(tracker.rebound(crest,2.433,0,false)?.age).toBeCloseTo(.216)
+    expect(tracker.rebound(crest,2.433,0,true)).toBeNull()
     tracker.observe({...air,y:.023,vy:-2.92,impact:5.03,surface:'concrete'},2.658)
     tracker.observe(ground,2.675)
-    expect(tracker.sample(ground,2.675,0,false)).toEqual({age:0,anchorY:0,facing:-1})
+    expect(tracker.rebound(ground,2.675,0,false)).toBeNull()
+    expect(tracker.sample(ground,2.675,0,false)).toEqual({age:0,anchorY:0,facing:-1,afterRebound:true})
     expect(tracker.sample(ground,3.24,0,false)?.age).toBeCloseTo(.565)
+  })
+
+  it('reconstructs a braced low rebound before supported sprawl on existing replay samples',()=>{
+    const replay=createNaraReplayImpact()
+    const samples:NaraImpactSample[]=[
+      {...air,y:35,vy:-2},{...air,y:16,vy:-18,vx:-3},{...air,y:.22,vy:-24,vx:-2},
+      {...air,y:.03,vy:5.1,impact:25},{...air,y:.21,vy:3.2},{...air,y:.29,vy:-.6},ground
+    ]
+    const clip=(i:number)=>({...samples[Math.min(samples.length-1,i)],charge:0})
+    expect(replay.rebound(clip(3),3/60,0,false,clip,samples.length)).toMatchObject({facing:-1})
+    expect(replay.sample(clip(3),3/60,0,false,clip,samples.length)).toBeNull()
+    expect(replay.rebound(ground,6/60,0,false,clip,samples.length)).toBeNull()
+    expect(replay.sample(ground,6/60,0,false,clip,samples.length)).toMatchObject({facing:-1,afterRebound:true})
   })
 
   it('does not inherit the old drop after a real high-energy pad rebound',()=>{
@@ -69,6 +86,7 @@ describe('Nara non-blocking long-fall presentation',()=>{
     const pad={...air,y:.1,vy:14,impact:17,surface:'bounce_pad'}
     tracker.observe(pad,1.82)
     expect(tracker.sample(pad,1.82,0,false)).toBeNull()
+    expect(tracker.rebound(pad,1.82,0,false)).toBeNull()
     tracker.observe({...air,y:4.1,vy:0},2.42)
     tracker.observe({...air,y:.1,vy:-12},2.93)
     tracker.observe({...ground,impact:13},2.95)
@@ -107,7 +125,7 @@ describe('Nara non-blocking long-fall presentation',()=>{
     expect(impact.sample(clip(30),.5,0,false,clip,length)).toBeNull()
     const end=clip(length-1),count=calls,tail=impact.tail(clip,length,false)
     expect(calls-count).toBe(0)
-    expect(tail).toBeCloseTo(.68)
+    expect(tail).toBeCloseTo(.50)
     expect(impact.tail(clip,length,true)).toBeCloseTo(.24)
     const during=impact.sample(end,1.60,0,false,clip,length)
     expect(during).toMatchObject({anchorY:0,facing:-1})

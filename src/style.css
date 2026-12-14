@@ -167,7 +167,8 @@ main:has(#replay:not([hidden])) #hud {visibility:hidden}
 #replay-progress {flex:1;min-width:15px}
 dialog {
   width:min(96vw,470px);
-  max-width:calc(100% - 24px);
+  inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  max-width:calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
   max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   background:#211f1bf7;
   color:var(--paper);
