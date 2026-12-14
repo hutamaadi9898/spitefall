@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Platform} from './tower'
+import {createNaraRig} from './nara-rig'
 
 type Player = {
   x: number
@@ -28,6 +29,8 @@ type Options = {
   tilt?: number
   previewSpeed?: number
   previewHint?: boolean
+  replay?: boolean
+  clock?: number
   gravity?: number
 }
 
@@ -922,250 +925,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     flush(gems)
   }
 
-  const crawler=new T.Group()
-  const chassis=new T.Group()
-  crawler.add(chassis)
-  scene.add(crawler)
-  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.33,roughness:.56})
-  const armor=new T.MeshStandardMaterial({vertexColors:true,metalness:.17,roughness:.61})
-  const glowSteel=new T.MeshBasicMaterial({vertexColors:true,fog:false})
-  const sensor=new T.MeshBasicMaterial({color:0xc5ffeb,fog:false})
-  const springMetal=new T.MeshStandardMaterial({color:0xc1a998,metalness:.27,roughness:.44})
-  const armMetal=new T.MeshStandardMaterial({color:0x403b3d,metalness:.28,roughness:.57})
-  function model(parent:T.Object3D,geometry:T.BufferGeometry,material:T.Material,x=0,y=0,z=0,casts=false){
-    const mesh=new T.Mesh(geometry,material)
-    mesh.position.set(x,y,z)
-    mesh.castShadow=casts
-    parent.add(mesh)
-    return mesh
-  }
-  type Piece={geo:T.BufferGeometry;x:number;y:number;z:number;color:number;angle?:number}
-  const block=(x:number,y:number,z:number,w:number,h:number,d:number,color:number,angle=0):Piece=>
-    ({geo:new T.BoxGeometry(w,h,d),x,y,z,color,angle})
-  function panel(x:number,y:number,z:number,w:number,h:number,d:number,cut:number,color:number,angle=0):Piece{
-    const c=Math.min(cut,w*.39,h*.39)
-    const a=w*.5,b=h*.5
-    const shape=new T.Shape()
-    shape.moveTo(-a+c,b)
-    shape.lineTo(a-c,b)
-    shape.lineTo(a,b-c)
-    shape.lineTo(a,-b+c)
-    shape.lineTo(a-c,-b)
-    shape.lineTo(-a+c,-b)
-    shape.lineTo(-a,-b+c)
-    shape.lineTo(-a,b-c)
-    shape.closePath()
-    const geo=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false,curveSegments:1})
-    geo.translate(0,0,-d*.5)
-    return {geo,x,y,z,color,angle}
-  }
-  function assembly(parent:T.Object3D,mat:T.Material,pieces:Piece[],casts=false){
-    const geos=pieces.map(({geo,x,y,z,color,angle})=>{
-      const g=geo.index?geo.toNonIndexed():geo
-      if(angle)g.rotateZ(angle)
-      g.translate(x,y,z)
-      const n=g.getAttribute('position').count
-      const tint=new T.Color(color)
-      const data=new Float32Array(n*3)
-      for(let i=0;i<n;i++)tint.toArray(data,i*3)
-      g.setAttribute('color',new T.BufferAttribute(data,3))
-      if(g!==geo)geo.dispose()
-      return g
-    })
-    const geo=mergeGeometries(geos,false)!
-    geos.forEach(g=>g.dispose())
-    return model(parent,geo,mat,0,0,0,casts)
-  }
-  function oval(x:number,y:number,z:number,w:number,h:number,d:number,color:number,angle=0):Piece {
-    const geo=new T.SphereGeometry(.5,12,8).scale(w,h,d)
-    return {geo,x,y,z,color,angle}
-  }
-  function cut(x:number,y:number,z:number,d:number,color:number,points:[number,number][]):Piece {
-    const shape=new T.Shape()
-    shape.moveTo(...points[0])
-    for(let i=1;i<points.length;i++)shape.lineTo(...points[i])
-    const geo=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false,curveSegments:1}).translate(0,0,-d*.5)
-    return {geo,x,y,z,color}
-  }
-  const ink=0x231b23,sable=0x36232a,chestnut=0x54313a,umber=0x75424a
-  const jacket=0xea7741,stitch=0xffac63,hem=0x9b4230,slate=0x2a3548,canvasBlue=0x354560
-  const skin=0xd48f67,skinLight=0xf2ae82,ear=0xd5835e,cream=0xfff5dc,turquoise=0x53dbce
-  const fabric=new T.MeshStandardMaterial({vertexColors:true,metalness:0,roughness:.85})
-  assembly(chassis,fabric,[
-    panel(0,.034,.01,.44,.20,.36,.045,slate),
-    panel(0,.113,-.19,.51,.35,.18,.09,0x46373c),
-    panel(0,.163,.028,.55,.36,.42,.082,jacket),
-    panel(0,.305,.038,.36,.145,.37,.042,hem),
-    panel(0,.324,.217,.338,.07,.043,.023,stitch),
-    panel(0,.056,.252,.483,.104,.065,.035,hem),
-    block(0,.158,.252,.029,.194,.027,0xfab679),
-    block(-.145,.166,.258,.132,.04,.027,stitch),
-    block(.144,.138,.259,.077,.092,.018,0xad5034),
-    panel(0,.037,.289,.136,.087,.050,.018,0x45333b),
-    panel(-.148,.224,.278,.052,.23,.05,.016,0x433342,-.22),
-    panel(.148,.224,.278,.052,.23,.05,.016,0x433342,.22),
-    ...[-1,1].flatMap(side=>[
-      panel(side*.291,.177,.033,.196,.322,.30,.055,jacket,side*.25),
-      panel(side*.328,.073,.092,.147,.1,.263,.032,hem,side*.25),
-      oval(side*.337,.021,.153,.133,.133,.204,skinLight),
-      panel(side*.248,.005,.061,.153,.14,.258,.045,canvasBlue),
-      panel(side*.283,.163,.183,.102,.048,.035,.014,stitch,side*.25)
-    ]),
-    oval(0,.334,.034,.172,.18,.19,skin)
-  ],true)
-  function fitCrown(mesh:T.Mesh) {
-    const pos=mesh.geometry.getAttribute('position')
-    const normals=mesh.geometry.getAttribute('normal')
-    for(let i=0;i<pos.count;i++){
-      if(pos.getY(i)<=.60)continue
-      pos.setY(i,.60+(pos.getY(i)-.60)*.42)
-      const x=normals.getX(i),y=normals.getY(i)/.42,z=normals.getZ(i),mag=Math.hypot(x,y,z)||1
-      normals.setXYZ(i,x/mag,y/mag,z/mag)
-    }
-  }
-  fitCrown(assembly(chassis,fabric,[
-    oval(0,.604,-.038,.77,.675,.619,sable),
-    cut(0,0,.10,.37,sable,[[-.362,.616],[-.387,.492],[-.332,.358],[-.237,.335],[-.272,.438],
-      [.265,.438],[.235,.336],[.328,.362],[.385,.485],[.361,.624]]),
-    oval(-.299,.536,.084,.116,.156,.152,ear),
-    oval(.299,.536,.084,.116,.156,.152,ear),
-    oval(0,.558,.105,.592,.527,.463,skinLight),
-    cut(0,0,.274,.14,chestnut,[[-.364,.655],[-.318,.773],[-.19,.873],[.029,.895],[.19,.868],[.343,.765],
-      [.366,.628],[.309,.512],[.288,.421],[.242,.434],[.281,.571],[.235,.657],[.17,.649],[.075,.658],
-      [-.028,.616],[.039,.715],[-.147,.642],[-.255,.588],[-.284,.541],[-.271,.429],[-.326,.439],[-.355,.537]]),
-    cut(0,0,.345,.015,umber,[[-.302,.745],[-.203,.824],[-.011,.867],[.159,.854],[.239,.814],
-      [.089,.828],[-.031,.823],[-.173,.768],[-.282,.678]]),
-    cut(0,0,.347,.015,0x94574b,[[.227,.805],[.311,.741],[.341,.644],[.294,.576],[.305,.673]]),
-    panel(.283,.714,.369,.118,.049,.038,.013,0xffa861,-.74)
-  ],true))
-  fitCrown(assembly(chassis,glowSteel,[
-    cut(0,0,.337,.012,0xd9956d,[[-.260,.644],[-.199,.697],[-.096,.727],[.083,.724],[.201,.695],[.264,.622],
-      [.274,.546],[.238,.460],[.148,.398],[.038,.372],[-.079,.379],[-.176,.416],[-.240,.472],[-.272,.549]]),
-    cut(0,0,.347,.014,0xf0aa7a,[[-.239,.645],[-.123,.701],[.053,.708],[.203,.655],[.247,.586],[.223,.491],
-      [.122,.43],[.009,.412],[-.116,.434],[-.218,.503],[-.263,.584]]),
-    ...[-1,1].flatMap(side=>[
-      cut(side*.139,.573,.337,.021,ink,[[-.101,.041],[-.071,.069],[.026,.078],[.098,.041],
-        [.087,-.032],[.057,-.065],[-.058,-.059],[-.088,-.019]]),
-      oval(side*.139,.566,.362,.172,.125,.018,cream,-side*.06),
-      oval(side*.136,.568,.377,.092,.117,.018,0x126e7b),
-      oval(side*.136,.561,.387,.072,.087,.018,turquoise),
-      oval(side*.135,.579,.397,.047,.074,.014,0x184356),
-      oval(side*.122,.604,.406,.034,.035,.012,cream),
-      oval(side*.151,.544,.398,.021,.022,.012,0xc3faf0),
-      oval(side*.213,.479,.365,.094,.047,.014,0xe4987e,side*.08)
-    ]),
-    cut(0,.473,.372,.014,0x943e47,[[-.062,.018],[0,.006],[.062,.019],[.048,-.017],[.023,-.033],[-.023,-.034],[-.048,-.017]]),
-    oval(0,.46,.386,.052,.018,.013,0xf7ad99),
-    panel(0,.877,.36,.61,.088,.052,.037,ink,.05),
-    ...[-1,1].flatMap(side=>[
-      panel(side*.125,.878+side*.011,.390,.221,.131,.061,.040,ink,.09),
-      panel(side*.125,.878+side*.011,.426,.179,.091,.034,.029,0x408899,.09),
-      panel(side*.125+.018,.887+side*.011,.446,.13,.064,.017,.02,0x5ac8c9,.09),
-      block(side*.125-.023,.905+side*.011,.458,.053,.014,.011,0xadede7,.09)
-    ])
-  ]))
-  const slit=model(chassis,new T.BoxGeometry(.138,.043,.021),sensor,0,.061,.324)
-  class BootCoil extends T.Curve<T.Vector3> {
-    constructor(){super()}
-    getPoint(t:number,target=new T.Vector3()){
-      return target.set(Math.cos(t*Math.PI*7)*.064,t-.5,Math.sin(t*Math.PI*7)*.055)
-    }
-  }
-  const springGeometry=new T.TubeGeometry(new BootCoil(),28,.017,5,false)
-  const legs=[-1,1].map(side=>{
-    const foot=new T.Group()
-    crawler.add(foot)
-    assembly(foot,metal,[
-      panel(0,.041,.008,.301,.167,.631,.041,0x2c3443),
-      panel(0,-.012,.024,.313,.057,.656,.023,0x25222e),
-      panel(0,.074,.285,.243,.089,.108,.024,0xaeb3be)
-    ],true)
-    assembly(foot,armor,[
-      panel(0,.135,.049,.268,.12,.366,.041,canvasBlue),
-      block(0,.08,.326,.191,.033,.027,0xc9653e),
-      block(0,.019,.361,.218,.017,.022,0xc6b3a7)
-    ])
-    const arm=model(crawler,new T.BoxGeometry(.121,1,.20),armMetal,0,0,.125)
-    const spring=model(crawler,springGeometry,springMetal,0,0,.317)
-    const cap=assembly(foot,metal,[
-      panel(0,.124,.278,.15,.052,.092,.015,0xb6b1bb)
-    ])
-    return {foot,arm,spring,cap,side}
-  })
-  const fittings=[
-    panel(0,.026,.0,.248,.13,.54,.042,0xffffff),
-    panel(0,.017,.0,.17,.288,.39,.038,0xffffff),
-    panel(0,.017,.0,.17,.288,.39,.038,0xffffff),
-    panel(0,0,.0,.34,.16,.37,.035,0xffffff)
-  ]
-  const mounts=fittings.map((f,i)=>{
-    const m=model(chassis,f.geo,metal)
-    const [x,y,z]=([
-      [0,.697,-.060],[-.307,.171,-.095],[.307,.171,-.095],[0,-.010,.234]
-    ] as const)[i]
-    m.position.set(x,y,z)
-    return m
-  })
-  const rimMats=[0xffca57,0x54daca,0xe16754,0x80bafe,0xb9e97b,0xfb8c55].map(color=>new T.MeshStandardMaterial({color,roughness:.46,metalness:.18,emissive:new T.Color(color).multiplyScalar(.22)}))
-  let windup=0, release=0, damper=0
-  let lastX=0,lastY=0,lastVY=0,lastCharge=0
-  function character(p:Player,o:Options,dt:number){
-    const q=clamp(o.charge,0,1)
-    const snap=dt===0||Math.abs(p.x-lastX)+Math.abs(p.y-lastY)>.5+(Math.abs(p.vx)+Math.abs(p.vy)+24)*dt
-    if(snap||o.reduce){
-      windup=release=damper=0
-    }else{
-      const loading=p.grounded?q:0
-      windup+=(loading-windup)*(1-Math.exp(-(loading>windup?22:50)*dt))
-      if(!p.grounded&&lastCharge>0&&q===0&&p.vy>3)release=.65+.35*lastCharge
-      else release*=Math.exp(-19*dt)
-      if(damper<.018&&lastVY<-2.6&&p.vy-lastVY>2.1&&(p.grounded||p.vy>-.25)){
-        damper=clamp((-lastVY-1.5)*.012,.024,.15)
-      }else damper*=Math.exp(-14*dt)
-    }
-    lastX=p.x
-    lastY=p.y
-    lastVY=p.vy
-    lastCharge=q
-    const flight=!o.reduce&&!p.grounded
-    const rise=flight?clamp(p.vy/14,0,1):0
-    const brace=flight?clamp((-p.vy-2)/12,0,1):0
-    const planted=Math.max(brace,clamp(damper/.05,0,1))
-    const tuck=flight?(.115+.065*rise)*(1-planted)*(1-release):0
-    const heading=flight?clamp(p.vx/12,-1,1):0
-    const squat=clamp(windup*.17+damper,0,.185)
-    const lean=-.19*windup*Math.sin(o.aim)-heading*(.058*rise+.085*release)
-    const c=Math.cos(lean),s=Math.sin(lean)
-    crawler.position.set(p.x,p.y+.45,0)
-    crawler.rotation.z=p.rot
-    chassis.position.y=-squat+.044*release
-    chassis.rotation.z=lean
-    for(const {foot,arm,spring,cap,side} of legs){
-      const lowerX=side*(.36+.022*windup+.026*planted-.066*tuck/.18)
-      const lowerY=-.411+tuck*(1-side*heading*.2)
-      const upperX=side*.237*c-.029*s,upperY=side*.237*s+.029*c+chassis.position.y
-      const dx=upperX-lowerX,dy=upperY-lowerY-.092
-      const length=Math.hypot(dx,dy)
-      foot.position.set(lowerX,lowerY,0)
-      foot.rotation.z=flight?side*tuck*1.85:0
-      arm.position.set(lowerX+dx*.5,lowerY+.092+dy*.5,.125)
-      arm.rotation.z=-Math.atan2(dx,dy)
-      arm.scale.y=length
-      spring.position.set(lowerX+dx*.548,lowerY+.092+dy*.548,.328)
-      spring.rotation.z=arm.rotation.z
-      spring.scale.y=Math.max(.04,length*.76)
-      cap.position.y=length*.09
-    }
-    sensor.color.setHex(o.charge>1?0xffecaa:q>.42?0xe3fff2:0xb8ffe8)
-    slit.scale.x=1+(o.reduce?0:.25*q)
-    for(let n=0;n<4;n++) {
-      const id=o.relics[n]
-      mounts[n].visible=!!id
-      if(!id)continue
-      const k=(id.charCodeAt(0)+id.length)%rimMats.length
-      mounts[n].material=rimMats[k]
-    }
-  }
+  const nara=createNaraRig(scene)
   const dots=batch(new T.MeshBasicMaterial({fog:false,depthTest:false}),14,new T.SphereGeometry(1,7,5))
   dots.renderOrder=20
   function trajectory(p:Player,o:Options) {
@@ -1308,7 +1068,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     hint.visible=p.y<7
     for(let i=1;i<badges.length;i++)badges[i].visible=Math.abs(p.y-i*50)<42
     ledges(p,o,time)
-    character(p,o,dt)
+    nara.paint(p,o,dt)
     trajectory(p,o)
     burst(p,o,dt)
     renderer.render(scene,camera)
@@ -1317,7 +1077,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,shadows:renderer.shadowMap.enabled}
   }
   function dispose() {
-    const materials=new Set<T.Material>(rimMats)
+    const materials=new Set<T.Material>(nara.extraMaterials)
     const geometries=new Set<T.BufferGeometry>()
     const textures=new Set<T.Texture>()
     scene.traverse(child=>{
