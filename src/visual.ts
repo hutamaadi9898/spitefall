@@ -50,14 +50,19 @@ function canvasMap(c: CanvasRenderingContext2D, repeat = false) {
   return t
 }
 
-function surfaceMap(kind: string) {
-  const c = painter(512,512)
-  let seed = 157
-  function random() {
-    seed = Math.imul(seed,1664525) + 1013904223 | 0
-    return (seed >>> 0) / 4294967296
+function noise(seed:number) {
+  return ()=>{
+    seed=Math.imul(seed,1664525)+1013904223|0
+    return (seed>>>0)/4294967296
   }
-  function line(x:number,y:number,x2:number,y2:number,color:string,width=1) {
+}
+
+function surfaceMap(kind:string,index:number) {
+  const c=painter(512,256)
+  const random=noise(173+index*89)
+  const matrix=['#d9d6cc','#b2ac9f','#b6dbe2','#d3a96d','#b6a2ac','#ccad94']
+  const side=['#b7afa3','#94897e','#9eb9c7','#a77b55','#887780','#a78372']
+  const pipe=(x:number,y:number,x2:number,y2:number,color:string,width=1)=>{
     c.strokeStyle=color
     c.lineWidth=width
     c.beginPath()
@@ -65,60 +70,220 @@ function surfaceMap(kind: string) {
     c.lineTo(x2,y2)
     c.stroke()
   }
-  c.fillStyle = '#ddd'
-  c.fillRect(0,0,512,512)
-  for (let i=0;i<1250;i++) {
-    const x=random()*512, y=random()*512
-    c.fillStyle=i%2?'#0000000b':'#ffffff33'
-    c.fillRect(x,y,kind==='steel'?170:random()*25,random()*8)
-  }
-  if (kind==='concrete' || kind==='crumble') {
-    for(let x=0;x<512;x+=128) {
-      line(x,0,x,512,'#414042a8',6)
-      line(x+2,0,x+2,512,'#ffffffaa',2)
-      for(let y=55;y<512;y+=200) for(const dx of [17,110]) {
-        c.fillStyle='#565656'
+  for(let face=0;face<2;face++){
+    c.save()
+    c.translate(face*256,0)
+    c.beginPath()
+    c.rect(0,0,256,256)
+    c.clip()
+    const gradient=c.createLinearGradient(0,0,0,256)
+    gradient.addColorStop(0,face?'#ded8cd':'#f1ece1')
+    gradient.addColorStop(face?.22:.58,face?side[index]:matrix[index])
+    gradient.addColorStop(1,face?'#6e625d':side[index])
+    c.fillStyle=gradient
+    c.fillRect(0,0,256,256)
+    for(let i=0;i<155;i++){
+      const x=random()*256,y=random()*256
+      const w=1+random()*(kind==='steel'?102:28)
+      const h=.35+random()*(kind==='concrete'||kind==='crumble'?3.2:1.45)
+      c.fillStyle=i%2?'#3d363417':'#fef5de31'
+      c.fillRect(x,y,w,h)
+    }
+    for(let i=0;i<720;i++){
+      const x=random()*256,y=random()*256
+      c.fillStyle=i%3?'#30272823':'#f8f2e146'
+      c.fillRect(x,y,.47+random()*2.7,.70+random()*2.0)
+    }
+    if(kind==='concrete'||kind==='crumble'){
+      for(let i=0;i<61;i++){
+        const x=random()*256,y=random()*256,r=.7+random()*6.4
+        c.fillStyle='#40363369'
+        c.fillRect(x,y,r,1+r*.5)
+        c.fillStyle='#fff4d45a'
+        c.fillRect(x+.45,y+r*.48,r*.69,1)
+      }
+      for(let i=0;i<12;i++){
+        const x=random()*256,y=random()*256,w=7+random()*38,h=6+random()*31
+        const patch=c.createRadialGradient(x,y,0,x,y,w)
+        patch.addColorStop(0,i%3===0?'#54433b4e':'#eee0c766')
+        patch.addColorStop(1,'#53494200')
+        c.fillStyle=patch
+        c.fillRect(x-w,y-h,w*2,h*2)
+      }
+      const rows=face?[36,203]:[8,249]
+      for(const y of rows){
+        pipe(0,y,256,y,'#564d4763',2)
+        pipe(0,y+3,256,y+3,'#f7ebd578',1)
+      }
+      for(const x of [23,109,197,242]){
+        const y=face?59+random()*32:19+random()*202
+        c.fillStyle='#60524e74'
         c.beginPath()
-        c.arc(x+dx,y,8,0,tau)
+        c.arc(x,y,2.5+random()*1.1,0,tau)
+        c.fill()
+        pipe(x-1,y+1.8,x+1,y+1.8,'#e8d0b18e',.8)
+      }
+    }
+    if(kind==='steel'||kind==='bounce_pad'){
+      if(!face&&kind==='steel'){
+        c.fillStyle='#d9b787'
+        c.fillRect(0,16,256,224)
+      }
+      for(const y of [19,237]){
+        c.fillStyle='#332c2b81'
+        c.fillRect(0,y-3,256,7)
+        pipe(0,y-4,256,y-4,'#fff2d18f',1)
+      }
+      if(!face||kind==='steel'){
+        for(let i=-3;i<10;i++){
+          const x=i*53
+          pipe(x,22,x+115,233,kind==='steel'?face?'#302a296d':'#272323e9':'#432030a0',27)
+          pipe(x-14,23,x+101,232,'#ffeacc5c',1.8)
+        }
+      }
+      for(let j=1;j<7;j++)for(let i=0;i<9;i++){
+        const x=9+i*30+(j%2)*8,y=18+j*31
+        pipe(x,y,x+7,y-3,'#251f1ec5',face?1.1:2.2)
+        pipe(x,y-1,x+7,y-4,'#d8c2a477',.75)
+      }
+    }
+    if(kind==='ice'||kind==='glass'){
+      for(let j=0;j<8;j++){
+        const x=(j*39+7)%256
+        const a=kind==='ice'?'#e3fbff':'#ffefd6'
+        const b=kind==='ice'?'#4b879b':'#6f4831'
+        const stain=c.createLinearGradient(x-24,0,x+42,24)
+        stain.addColorStop(0,b+'00')
+        stain.addColorStop(.30,b+'52')
+        stain.addColorStop(.43,a+'8c')
+        stain.addColorStop(.58,a+'3f')
+        stain.addColorStop(1,a+'00')
+        c.fillStyle=stain
+        c.beginPath()
+        c.moveTo(x-26,0)
+        c.lineTo(x+29,0)
+        c.lineTo(x+92,256)
+        c.lineTo(x+34,256)
         c.fill()
       }
+      const imp=face?3:5
+      for(let j=0;j<imp;j++){
+        let x=8+random()*238,y=random()*48
+        for(let k=0;k<6;k++){
+          const n=x+random()*26-12,d=y+13+random()*32
+          pipe(x,y,n,d,kind==='ice'?'#3c697b89':'#73523682',1+random())
+          pipe(x-.85,y,n-.85,d,'#f5ffff70',.55)
+          if(k%2===0)pipe(x,y,n+9+random()*14,d-14,'#eef7ef67',.7)
+          x=n;y=d
+        }
+      }
+      if(kind==='glass'&&!face){
+        for(let i=-1;i<6;i++){
+          const x=i*65
+          pipe(x,3,x+104,256,'#ebc993ad',10)
+          pipe(x+6,4,x+112,256,'#6a45395d',3)
+        }
+      }
+      c.strokeStyle=kind==='ice'?'#dae9efad':'#664832a3'
+      c.lineWidth=5
+      c.strokeRect(5,5,246,246)
     }
-  }
-  if(kind==='steel'||kind==='bounce_pad') {
-    c.fillStyle='#777'
-    c.fillRect(0,0,512,75)
-    c.fillRect(0,443,512,69)
-    for(let x=-128;x<610;x+=64) line(x,0,x+160,512,'#333333',28)
-  }
-  if(kind==='ice') {
-    for(let i=0;i<36;i++) {
-      const x=random()*512,y=random()*512
-      c.fillStyle=i%2?'#ffffffaa':'#35566c30'
-      c.beginPath()
-      c.moveTo(x,y)
-      c.lineTo(x+random()*130,y-175*random())
-      c.lineTo(x+25,y+random()*140)
-      c.fill()
-    }
-  }
-  if(kind==='glass') {
-    for(let x=-200;x<600;x+=142) line(x,512,x+132,0,'#ffffffa0',32)
-    c.strokeStyle='#553f32'
-    c.lineWidth=20
-    c.strokeRect(0,0,512,512)
-  }
-  if(kind==='crumble') {
-    for(let j=0;j<4;j++) {
-      let x=55+j*128
-      for(let y=0;y<512;y+=85) {
-        const nx=x+random()*68-34
-        line(x,y,nx,y+85,'#301b14',8)
-        line(x,y,x+24,y-46,'#4c2d1c',4)
-        x=nx
+    if(kind==='crumble'){
+      for(let j=0;j<5;j++){
+        let x=19+j*53
+        for(let y=5;y<256;y+=28){
+          const nx=x+random()*40-20
+          pipe(x,y,nx,y+28,'#48342fba',1.6+random()*1.9)
+          pipe(x-.7,y+2,nx-.7,y+29,'#e4b99a94',.65)
+          if(random()>.43)pipe(x,y,nx+12+random()*20,y+11,'#533b34a9',.87)
+          x=nx
+        }
       }
     }
+    c.restore()
   }
-  return canvasMap(c,true)
+  return canvasMap(c)
+}
+
+function deckGeometry() {
+  type Vertex=[number,number,number]
+  const inside=[.484,.411,.464]
+  const positions:number[]=[],uv:number[]=[],colors:number[]=[]
+  const vector=(a:number,x:number,b:number,y:number,c:number,z:number)=>{
+    const p:Vertex=[0,0,0]
+    p[a]=x;p[b]=y;p[c]=z
+    return p
+  }
+  function face(points:Vertex[],uAxis:number,vAxis:number,top:boolean,down=false){
+    const [a,b,c]=points
+    const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2]
+    const bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2]
+    const winding=(ay*bz-az*by)*a[0]+(az*bx-ax*bz)*a[1]+(ax*by-ay*bx)*a[2]
+    if(winding<0)points.reverse()
+    for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]]){
+      positions.push(...p)
+      uv.push((top?0:.5)+.011+(p[uAxis]+.5)*.478,.019+(p[vAxis]+.5)*.962)
+      const light=top?1:down?.78:.88+.12*(p[1]+.5)
+      colors.push(light,light,light)
+    }
+  }
+  for(let a=0;a<3;a++){
+    const u=(a===0?2:0),v=(a===1?2:1)
+    for(const side of [-1,1])face([
+      vector(a,side*.5,u,-inside[u],v,-inside[v]),
+      vector(a,side*.5,u,inside[u],v,-inside[v]),
+      vector(a,side*.5,u,inside[u],v,inside[v]),
+      vector(a,side*.5,u,-inside[u],v,inside[v])
+    ],u,v,a===1&&side>0,a===1&&side<0)
+  }
+  for(let c=0;c<3;c++){
+    const a=(c+1)%3,b=(c+2)%3
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const top=(a===1&&i>0)||(b===1&&j>0)
+      const u=(c===0?0:2),v=(c===1?1:top?(c===0?2:0):1)
+      face([
+        vector(a,i*.5,b,j*inside[b],c,-inside[c]),
+        vector(a,i*inside[a],b,j*.5,c,-inside[c]),
+        vector(a,i*inside[a],b,j*.5,c,inside[c]),
+        vector(a,i*.5,b,j*inside[b],c,inside[c])
+      ],u,v,top)
+    }
+  }
+  for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])face([
+    [x*.5,y*inside[1],z*inside[2]],
+    [x*inside[0],y*.5,z*inside[2]],
+    [x*inside[0],y*inside[1],z*.5]
+  ],0,y>0?2:1,y>0,y<0)
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  g.computeVertexNormals()
+  return g
+}
+
+function wallMap() {
+  const c=painter(128,256)
+  const random=noise(1079)
+  const wash=c.createLinearGradient(0,0,128,0)
+  wash.addColorStop(0,'#96908d')
+  wash.addColorStop(.045,'#d4ceca')
+  wash.addColorStop(.22,'#c8c5c3')
+  wash.addColorStop(.80,'#c6c2c1')
+  wash.addColorStop(1,'#a09c9a')
+  c.fillStyle=wash
+  c.fillRect(0,0,128,256)
+  for(let i=0;i<260;i++){
+    c.fillStyle=i%3===0?'#fdf9ed28':'#302e2e1c'
+    c.fillRect(random()*128,random()*256,.45+1.2*random(),2+random()*(i%2?179:19))
+  }
+  for(const y of [8,94,183,247]){
+    c.fillStyle='#34303130'
+    c.fillRect(0,y,128,1.3)
+    c.fillStyle='#fef9eb27'
+    c.fillRect(0,y+1.7,128,.7)
+  }
+  return canvasMap(c)
 }
 
 function skyMap() {
@@ -193,7 +358,10 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   scene.background=new T.Color(0x453630)
   scene.add(sky)
   const sun=new T.DirectionalLight(0xffcd9a,2.45)
-  const hemi=new T.HemisphereLight(0xfff3e5,0x6e5752,1.6)
+  const hemi=new T.HemisphereLight(0xfff3e5,0x6e5752,1.46)
+  const rim=new T.DirectionalLight(0xaac7d6,.34)
+  rim.position.set(9,7,-10)
+  scene.add(rim)
   sun.castShadow=true
   sun.shadow.mapSize.set(1024,1024)
   Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:66})
@@ -208,10 +376,13 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     ground:new T.Color(b.ambientGroundHex).lerp(new T.Color(0xb29074),.36),
     opening:new T.Color([0xe9a363,0x8bbdcc,0xd89a78,0xb7d8eb][i]),
     rays:[.25,.13,.16,.10][i],
-    bloom:[.22,.115,.16,.10][i],
+    rim:new T.Color([0xa3aab8,0x86d1e9,0xc195bb,0xc0d4df][i]),
+    bloom:[.29,.20,.19,.10][i],
+    ventX:[-6.35,6.8,-6.0,4.1][i],
     haze:b.fogDensity*.86
   }))
   const box=new T.BoxGeometry(1,1,1)
+  const deckBox=deckGeometry()
   const dummy=new T.Object3D()
   const swatch=new T.Color()
   function batch(mat:T.Material,n:number,geo:T.BufferGeometry=box,lit=false) {
@@ -249,18 +420,19 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       color.needsUpdate=true
     }
   }
-  const depth=batch(new T.MeshLambertMaterial(),680)
+  const finish=wallMap()
+  const depth=batch(new T.MeshLambertMaterial({map:finish}),680)
   const holes=batch(new T.MeshBasicMaterial({color:0x9b8973}),196)
   const frame=batch(new T.MeshStandardMaterial({roughness:.74}),700)
   const lights=batch(new T.MeshBasicMaterial(),480)
   const decks=surfaceNames.map((k,i)=>{
-    const texture=surfaceMap(k)
+    const texture=surfaceMap(k,i)
     const def=spec.surfaceMaterials[k]
     return batch(new T.MeshStandardMaterial({
-      color:[0xe3ded0,0xffb337,0x9fe9ff,0xffb64a,0xff487b,0xe78d55][i],
-      map:texture, roughness:def.roughness, metalness:Math.min(.24,def.metalness),
-      emissive:[0x191919,0x231807,0x285065,0x6b2f07,0x700e2b,0x351a0c][i]
-    }),84,box,true)
+      color:[0xe6ded2,0xfdb943,0xa9eeff,0xffbf66,0xff5c84,0xe99561][i],
+      map:texture,vertexColors:true,roughness:clamp(def.roughness,.21,.89),metalness:Math.min(.29,def.metalness),
+      emissive:[0x232020,0x2d2116,0x2d5260,0x6a310a,0x6b1534,0x3c2117][i]
+    }),84,deckBox,true)
   })
   const lip=[0xe8e0cb,0xdcb35f,0xc9faff,0xffda73,0xff90b6,0xd99264]
   const strut=[0x665f5b,0x38424c,0x428caa,0x7f4937,0x8c1942,0x8d4434]
@@ -363,7 +535,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       const phase=((j%4)+4)%4
       if(zone===0) {
         const main=phase===0||phase===2
-        for(const side of (main?[-1,1]:[phase===1?-1:1])){
+        for(const side of (main?(phase===0?[1]:[-1,1]):[phase===1?-1:1])){
           const x=side*(main?7.9:9.7)
           const r=main?2.2:3.15
           part(arches,x,y+6.4,-9.7,r,r,r,0x775340)
@@ -424,9 +596,10 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     flush(arches)
     flush(crownRibs)
   }
-  const middle=batch(new T.MeshLambertMaterial(),580)
+  const middle=batch(new T.MeshLambertMaterial({map:finish}),580)
+  const conduits=batch(new T.MeshStandardMaterial({color:0xeadac7,roughness:.66,metalness:.18}),172,new T.CylinderGeometry(.5,.5,1,8))
   function shaft(row:number) {
-    middle.count=0
+    middle.count=conduits.count=0
     for(const s of [-1,1]) {
       for(let i=row-4;i<=row+4;i++) {
         const y=i*15
@@ -439,6 +612,38 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
         part(middle,x,y+7.5,z,3.4,15.04,4.65,wall)
         part(middle,x-s*1.5,y+7.5,z+2.35,.47,15.04,.65,beam)
         part(middle,x-s*1.71,y+7.5,z+2.71,.085,14.95,.15,accent)
+        if(zone===0){
+          if(s<0){
+            const px=-7.83,pz=-10.25
+            part(conduits,px,y+7.5,pz,1.10,15.04,1.10,0x6e4940)
+            part(conduits,px-.87,y+7.5,pz-.34,.43,15.04,.43,0x85604a)
+            for(const height of [3.1,10.2])part(conduits,px,y+height,pz,1.33,.30,1.31,0x786053)
+            part(conduits,px-.87,y+5.7,pz-.34,.61,.38,.61,0x665149)
+            if(i%3===0){
+              part(conduits,px-.48,y+3.4,pz+.08,1.18,3.1,1.17,0x72554b,-.3)
+              part(conduits,px-.88,y+2.4,pz+.08,1.39,.34,1.32,0x836f5c,-.3)
+              part(middle,px-.77,y+3.5,pz-1.5,2.33,5.8,1.28,0x322628)
+            }
+          }else if(i%3!==0){
+            part(conduits,9.31,y+7.5,-11.2,.36,15.03,.36,0x6d5449)
+            part(conduits,9.31,y+8.4,-11.2,.53,.19,.53,0x725b51)
+          }
+        }else if(zone===1){
+          if(s>0){
+            const px=7.96,pz=-9.85
+            part(middle,px+.54,y+7.5,pz-.95,2.16,15.04,1.54,0x3d5f70)
+            part(middle,px-.39,y+7.5,pz-.09,.14,15.04,.17,0x7697a0)
+            part(conduits,px+.23,y+7.5,pz,.77,15.04,.78,0x688791)
+            part(conduits,px+.23,y+4.0,pz,1.02,.36,1.02,0x5d767f)
+            if(i%3===2)part(conduits,px+.24,y+6.45,pz,.93,2.65,.93,0x6e8288)
+          }else{
+            part(conduits,-10.0,y+7.5,-10.84,.36,15.04,.37,0x617b89)
+            part(conduits,-10.0,y+10.3,-10.84,.51,.26,.51,0x728791)
+          }
+        }else if(zone===2&&s===1){
+          part(conduits,10.16,y+7.5,-12.38,.32,15.04,.32,0x7c6261)
+          part(conduits,10.16,y+7.9,-12.38,.5,.31,.5,0x52444c)
+        }
         if(zone===0){
           part(middle,s*10.95,y+2,-4.64,2.25,.70,.93,0x554843)
           part(middle,s*7.65,y+5,-8,.38,11.8,.63,0x463a3a,s*-.655)
@@ -478,6 +683,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     }
     architecture(row)
     flush(middle)
+    flush(conduits)
   }
   const gems=batch(new T.MeshStandardMaterial({color:0xffdf5b,emissive:0xe49805,roughness:.34}),24,new T.OctahedronGeometry(.37))
   const gates=batch(new T.MeshStandardMaterial({color:0xffffff,roughness:.7}),8,new T.CylinderGeometry(.84,.62,1,12))
@@ -848,6 +1054,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       shaft(row)
       viewRow=row
     }
+    conduits.visible=conduits.count>0&&o.quality!=='low'
     const scale=clamp((p.y+5)/125,0,3)
     const left=Math.floor(scale)
     const from=themes[left],to=themes[Math.min(left+1,3)]
@@ -858,6 +1065,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     hemi.color.copy(from.sky).lerp(to.sky,t)
     hemi.groundColor.copy(from.ground).lerp(to.ground,t)
     sun.color.copy(from.sun).lerp(to.sun,t)
+    rim.color.copy(from.rim).lerp(to.rim,t)
     sun.position.set(cx-11,cy+19,15)
     sun.target.position.set(cx,cy,0)
     const skyAnchor=clamp(cy,0,500)
@@ -883,7 +1091,8 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     flush(dust)
     vent.material.color.copy(tint)
     vent.material.opacity=T.MathUtils.lerp(from.bloom,to.bloom,t)
-    vent.position.set(-4.5,cy+3.1,-8.3)
+    vent.position.set(T.MathUtils.lerp(from.ventX,to.ventX,t),cy+4.0,-10.70)
+    vent.scale.y=14+Math.abs(from.ventX)*.84
     hint.visible=p.y<7
     for(let i=1;i<badges.length;i++)badges[i].visible=Math.abs(p.y-i*50)<42
     ledges(p,o,time)

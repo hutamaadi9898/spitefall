@@ -1,6 +1,6 @@
 # Spitefall
 
-![Spitefall title key art showing the MULE-07 salvage crawler](public/art/crawler-title.webp)
+![Spitefall field-print key art showing the MULE-07 salvage crawler](public/art/field-cover.webp)
 
 Pilot MULE-07, a spring-legged salvage crawler, up a 500-metre brutalist shaft. Falling is your currency: bank **Spite**, spend it on double-edged relics, then climb again with different physics.
 
@@ -33,4 +33,4 @@ npm run build
 
 The first build is static. The last command restores a release build after the optional QA fixture test. Serve the resulting `dist/` directory from a static host or run `npm run preview`. Do not open `dist/index.html` directly as a local file.
 
-See [the 0.3 comparison](docs/motion-world-performance.md) and the [runtime profile](docs/performance-review.md) for this update. See the [UI review](docs/interface-review.md), [art notes](docs/art-direction.md) and [verification and scope](docs/verification.md) for the hill-climbing results and what remains unverified.
+See [the 0.4 art workbench](docs/art-workbench.md) for the generated media and judge decisions. See [the 0.3 comparison](docs/motion-world-performance.md) and the [runtime profile](docs/performance-review.md) for this update. See the [UI review](docs/interface-review.md), [art notes](docs/art-direction.md) and [verification and scope](docs/verification.md) for the hill-climbing results and what remains unverified.

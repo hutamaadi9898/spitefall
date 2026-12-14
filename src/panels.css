@@ -1,30 +1,31 @@
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#replay) {
-  --panel-ink:#fff0d4;
-  --panel-dim:#d0c1aa;
-  --panel-ground:#211e1a;
-  --panel-rule:#65584a;
-  --panel-amber:#f5a668;
-  --panel-cool:#b8e0d5;
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog,#replay) {
+  --panel-ink:#f0ece2;
+  --panel-dim:#c5beb1;
+  --panel-ground:#222628;
+  --panel-rule:#646560;
+  --panel-amber:#f4b177;
+  --panel-cool:#c8e5dc;
   --panel-pad:clamp(16px,4vw,27px);
   color:var(--panel-ink);
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) {
   width:min(calc(100vw - 24px),31rem);
   padding:0 var(--panel-pad);
   border:1px solid var(--panel-rule);
-  background:var(--panel-ground);
-  box-shadow:0 16px 44px #130e0bab;
+  background:var(--panel-ground) url('/art/field-stock.webp') right bottom / cover no-repeat;
+  border-radius:0;
+  box-shadow:0 16px 44px #111416a6;
   scrollbar-color:#a9957b var(--panel-ground);
   scroll-padding-block:70px;
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog)::backdrop {
-  background:#110f0cc7;
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog)::backdrop {
+  background:#101315c7;
   backdrop-filter:none;
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) :is(header,footer) {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) :is(header,footer) {
   position:sticky;
   z-index:2;
   min-height:63px;
@@ -33,48 +34,48 @@
   background:var(--panel-ground);
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) header {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) header {
   inset-block-start:0;
   margin-block:0 12px;
   border-bottom:1px solid var(--panel-rule);
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) footer {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) footer {
   inset-block-end:0;
   margin-block:13px 0;
   border-top:1px solid var(--panel-rule);
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) h2 {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) h2 {
   font-size:clamp(1.8rem,4.35vw,2.7rem);
   line-height:1;
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) header button.icon {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) header button.icon {
   flex:none;
   align-self:center;
   margin-inline-end:-7px;
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#replay) :focus-visible {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog,#replay) :focus-visible {
   outline:2px solid var(--panel-cool);
   outline-offset:2px;
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#replay) button {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog,#replay) button {
   border-radius:1px;
   letter-spacing:.01em;
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) footer button {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) footer button {
   flex:1;
   width:auto;
   padding-inline:7px;
-  border-color:#8d7963;
-  background:#2e271f;
+  border-color:#7c7d73;
+  background:#2b3032;
 }
 
-:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) footer button.primary {
+:is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) footer button.primary {
   color:#201810;
   background:var(--panel-amber);
   border-color:var(--panel-amber);
@@ -84,13 +85,14 @@
   width:min(calc(100vw - 24px),34rem);
 }
 
-#help-dialog header {
-  min-height:88px;
-  background:
-    linear-gradient(90deg,var(--panel-ground) 4%,#211e1adf 40%,#211e1a44 80%,#211e1a94),
-    url('/art/crawler-title.webp') right 62% / cover no-repeat,
-    var(--panel-ground);
+#help-dialog header {min-height:73px}
+
+:is(#reset-dialog,#replace-run-dialog) > p {
+  color:var(--panel-dim);
+  margin:12px 0 16px;
 }
+
+:is(#reset-dialog,#replace-run-dialog) > .actions {margin:0 0 16px}
 
 #help-dialog #how-to p {color:var(--panel-ink)}
 #help-dialog #how-to dl {gap:12px 13px}
@@ -470,7 +472,7 @@
   padding:7px 5px;
   color:var(--panel-ink);
   background:#2d2822;
-  border-color:#8d7963;
+  border-color:#7c7d73;
   font:700 clamp(.93rem,2.8vw,1.14rem)/1.1 var(--display);
 }
 
@@ -496,7 +498,7 @@
 }
 
 @media (hover:hover) and (pointer:fine) {
-  :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) footer button.primary:hover {
+  :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) footer button.primary:hover {
     color:#211910;
     background:#ffc492;
   }
@@ -509,7 +511,7 @@
     background:#392c21;
   }
 
-  :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) header button.icon:hover {
+  :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) header button.icon:hover {
     color:var(--panel-cool);
   }
 }
@@ -552,7 +554,7 @@
 }
 
 @media (max-height:480px) {
-  :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog) :is(header,footer) {
+  :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) :is(header,footer) {
     min-height:55px;
     padding-block:5px;
   }
@@ -589,7 +591,7 @@
 }
 
 @media (forced-colors:active) {
-  :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#replay) :focus-visible {
+  :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog,#replay) :focus-visible {
     outline-color:Highlight;
   }
 }

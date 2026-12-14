@@ -24,3 +24,7 @@ The reviewers kept inputs fixed for each comparison, changed a concrete variable
 The browser game includes a local daily best, custom seeds, four biomes, six weather patterns, four gate encounters, a 500 m summit, real replay/WebM capture where the browser supports it, and a portrait PNG run card. Gate hazards use deterministic moving contact volumes and impulses, not the four separate articulated rigid-body mechanisms proposed in the long-term design. The current implementation does not have a network leaderboard, ghost race, paid unlocks, endless mode, distribution accounts, telemetry, or a Steam/Tauri port. There is no claim of measured retention, human completion time, or physical-device FPS.
 
 The game uses a time-limited spring tether and impulse-based hook instead of articulated grapple constraints. The glide toggles on/off, and a ram uses the existing fragile surfaces rather than a separate barrier system. Overlapping-slot synergies occupy an otherwise free mount.
+
+## 0.4 visual pass
+
+See [the art workbench](art-workbench.md) for source art, independent Astra judge decisions, matched scene and title transfer comparisons, and physical-device limitations.
