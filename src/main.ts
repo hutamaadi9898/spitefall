@@ -637,7 +637,10 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     const weather=climate(weathers[world.biomeFor(p.y)]??'',ticks*step,p);
     const idlePreview=!replaying&&p.grounded&&p.canLaunch&&!includeCharge&&!drag&&(p.y<starterAssistHeight||steered);
     const previewPower=idlePreview?quickPower:includeCharge;
-    renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,previewPower))*(mods.speed??1)*(previewPower>1?1.1:1),charge:includeCharge,aim:replaying?0:aim,replay:replaying,clock:replaying?elapsedReplay:ticks*step,previewHint:idlePreview,preview:!replaying&&p.grounded&&(idlePreview||includeCharge>0)&&!mods.hideTrajectory,reduce:reduced(),quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
+    const ledge=!replaying&&p.grounded?platforms[p.platformIndex]:undefined;
+    const edgeOffset=ledge?p.x-ledge.x:0;
+    const supportEdge=ledge&&ledge.w>0?Math.sign(edgeOffset)*clamp((Math.abs(edgeOffset)/(ledge.w*.5)-.55)/.4,0,1):0;
+    renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,previewPower))*(mods.speed??1)*(previewPower>1?1.1:1),charge:includeCharge,aim:replaying?0:aim,replay:replaying,clock:replaying?elapsedReplay:ticks*step,supportEdge,previewHint:idlePreview,preview:!replaying&&p.grounded&&(idlePreview||includeCharge>0)&&!mods.hideTrajectory,reduce:reduced(),quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
     foley.update(p.vy,charge,!canSim());
     paintCharge();
     const moving=canSim()||(replaying&&replayRunning);

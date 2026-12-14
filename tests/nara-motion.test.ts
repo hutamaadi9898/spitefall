@@ -89,6 +89,19 @@ describe('Nara visual rig motion',()=>{
     expect(solid.footRY).toBeCloseTo(-.45,2);
   });
 
+  it('clears the incoming bias before a later purely vertical drop',()=>{
+    const m=createNaraMotion();
+    const fall={...camp,grounded:false,safe:false,vy:-15};
+    run(m,{...fall,vx:-4.8},controls,11);
+    const angled=run(m,{...camp,impact:16},controls,13);
+    expect(angled.torsoTilt).toBeGreaterThan(.07);
+    run(m,camp,controls,55);
+    run(m,fall,controls,11);
+    const vertical=run(m,{...camp,impact:16},controls,13);
+    expect(Math.abs(vertical.torsoTilt)).toBeLessThan(.035);
+    expect(vertical.pelvisY).toBeLessThan(-.17);
+  });
+
   it('uses visible staggered support on fast grounded translation, but not a run on ice',()=>{
     const track=(surface:string)=>{
       const m=createNaraMotion();
@@ -101,6 +114,31 @@ describe('Nara visual rig motion',()=>{
     };
     expect(track('steel')).toBeGreaterThan(.074);
     expect(track('ice')).toBeLessThan(.025);
+  });
+
+  it('leans inward and scans down at the actual support edge without levitating the soles',()=>{
+    const sample=(supportEdge:number)=>run(createNaraMotion(),camp,{...controls,supportEdge},70);
+    const center=sample(0),left=sample(-.92),right=sample(.92);
+    expect(right.lean-center.lean).toBeGreaterThan(.14);
+    expect(left.lean-center.lean).toBeLessThan(-.14);
+    expect(right.headPitch-center.headPitch).toBeGreaterThan(.16);
+    expect(right.shoulderR-left.shoulderL).toBeGreaterThan(.72);
+    expect(right.footLY).toBeCloseTo(-.45,9);
+    expect(left.footRY).toBeCloseTo(-.45,9);
+  });
+
+  it('carries the scarf from a downwash kick into a fall lift, with distinct root/mid/tip angles',()=>{
+    const m=createNaraMotion();
+    const airborne={...camp,grounded:false,safe:false,vx:5.1,vy:16};
+    run(m,camp,{...controls,charge:1,aim:.5},57);
+    const early=run(m,airborne,controls,7);
+    const late=run(m,airborne,controls,11);
+    const crest=run(m,{...airborne,vy:.3},controls,24);
+    const falling=run(m,{...airborne,vy:-15},controls,40);
+    expect(late.scarfTip).toBeGreaterThan(early.scarfTip+.12);
+    expect(falling.scarfRoot).toBeLessThan(crest.scarfRoot-.27);
+    expect(falling.scarfRoot).toBeLessThan(falling.scarfMid-.18);
+    expect(falling.scarfTip).toBeGreaterThan(falling.scarfMid+.06);
   });
 
   it('samples replay deterministically after rewind, forward scrub, or different live poses',()=>{
@@ -120,9 +158,9 @@ describe('Nara visual rig motion',()=>{
     for(const reduce of [false,true]){
       for(const recorded of [camp,{...camp,vx:-3.4},{...camp,grounded:false,vy:-12,vx:4}]){
         const replay={...controls,reduce,replay:true,clock:2.2,charge:.62};
-        const expected=copy(motion.step(recorded,{...replay,aim:.98},tick));
+        const expected=copy(motion.step(recorded,{...replay,aim:.98,supportEdge:.97},tick));
         motion.step(camp,{...controls,aim:-.91},tick);
-        expect(motion.step(recorded,{...replay,aim:-.98},.07)).toEqual(expected);
+        expect(motion.step(recorded,{...replay,aim:-.98,supportEdge:-.97},.07)).toEqual(expected);
       }
     }
   });
@@ -137,6 +175,7 @@ describe('Nara visual rig motion',()=>{
     expect(after.hairLag).toBe(0);
     expect(after.harnessSwing).toBe(0);
     expect(after.blink).toBe(0);
+    expect([after.scarfRoot,after.scarfMid,after.scarfTip,after.scarfYaw]).toEqual([0,0,0,0]);
     expect(a.step(camp,{...reduced,charge:1},tick).pelvisY).toBeLessThan(before.pelvisY-.06);
     a.reset();
     expect(a.step(camp,controls,tick)).toEqual(createNaraMotion().step(camp,controls,tick));

@@ -31,6 +31,7 @@ type Options = {
   previewHint?: boolean
   replay?: boolean
   clock?: number
+  supportEdge?: number
   gravity?: number
 }
 
@@ -62,12 +63,12 @@ function noise(seed:number) {
 }
 
 const inkStone=[
-  ['#bdaba0','#6b6a7c','#3b3d52','#dfc1a2'],
-  ['#d59752','#566173','#353c50','#eab26d'],
-  ['#83c8d9','#386c96','#274663','#c0f0ef'],
-  ['#efb16b','#a16657','#693f48','#ffdeab'],
-  ['#bd667e','#783b5f','#4d2c4a','#ef8b99'],
-  ['#af776e','#784e5a','#503343','#d5977e']
+  ['#f5e8c9','#a5b3cb','#7285a9','#fff4d8'],
+  ['#e9b057','#5a7191','#344c70','#f5ce8e'],
+  ['#97dcf1','#609cc8','#345e97','#e5fbff'],
+  ['#f9c47d','#c88996','#7b608c','#fff1bc'],
+  ['#e77f94','#a1497a','#6a3761','#ffbfc9'],
+  ['#d6a284','#a67b86','#655878','#f7d5ad']
 ] as const
 
 function paintedPoly(c:CanvasRenderingContext2D,fill:string,points:number[]){
@@ -107,8 +108,8 @@ function surfaceMap(kind:string,index:number) {
     if(kind==='steel'){
       for(let j=-3;j<9;j++){
         const x=j*47
-        paintedPoly(c,face?'#333b50':'#34323d',[x,24,x+22,24,x+151,230,x+126,230])
-        if(!face)line(x+22,28,x+149,229,'#f3bd786a',1.8)
+        paintedPoly(c,face?'#3a4d70':'#343f57',[x,24,x+22,24,x+151,230,x+126,230])
+        if(!face)line(x+22,28,x+149,229,'#fff3af80',1.8)
       }
     }
     if(kind==='ice'||kind==='glass'){
@@ -129,8 +130,8 @@ function surfaceMap(kind:string,index:number) {
     if(kind==='bounce_pad'){
       for(let j=0;j<7;j++){
         const y=29+j*31
-        paintedPoly(c,'#59283e',[5,y,207,y-2,246,y+4,244,y+15,22,y+14])
-        line(23,y+2,225,y+3,'#ef8b99',2)
+        paintedPoly(c,'#723e65',[5,y,207,y-2,246,y+4,244,y+15,22,y+14])
+        line(23,y+2,225,y+3,'#ffc0bd',2)
       }
     }
     if(kind==='crumble')for(let j=0;j<4;j++){
@@ -216,17 +217,17 @@ function deckGeometry() {
 
 function wallMap(near=false) {
   const c=painter(128,256)
-  c.fillStyle='#b2b5bb'
+  c.fillStyle='#e5dece'
   c.fillRect(0,0,128,256)
-  paintedPoly(c,'#9296a3',[0,0,21,0,34,249,7,256,0,256])
-  paintedPoly(c,'#818796',[91,0,128,0,128,256,110,256,102,94])
-  paintedPoly(c,'#d0c8bc',[10,0,15,0,33,244,30,256])
-  paintedPoly(c,'#c6b9b564',[38,0,82,0,93,114,73,148,55,237,41,178])
+  paintedPoly(c,'#b8b9c6',[0,0,21,0,34,249,7,256,0,256])
+  paintedPoly(c,'#9da9bc',[91,0,128,0,128,256,110,256,102,94])
+  paintedPoly(c,'#f8edcc',[10,0,15,0,33,244,30,256])
+  paintedPoly(c,'#faf1df78',[38,0,82,0,93,114,73,148,55,237,41,178])
   for(const y of near?[53,179]:[121]){
-    paintedPoly(c,'#4f59666b',[0,y,124,y+2,128,y+5,0,y+3])
-    paintedPoly(c,'#e8dcd464',[37,y+4,106,y+6,100,y+8,39,y+6])
-    paintedPoly(c,'#756f7563',[12,y,16,y-11,20,y-11,27,y-3,23,y+4])
-    paintedPoly(c,'#82778c66',[81,y+4,87,y+13,89,y+26,83,y+23])
+    paintedPoly(c,'#66748c6b',[0,y,124,y+2,128,y+5,0,y+3])
+    paintedPoly(c,'#fff3dc64',[37,y+4,106,y+6,100,y+8,39,y+6])
+    paintedPoly(c,'#929db763',[12,y,16,y-11,20,y-11,27,y-3,23,y+4])
+    paintedPoly(c,'#7798aa66',[81,y+4,87,y+13,89,y+26,83,y+23])
   }
   return canvasMap(c)
 }
@@ -272,22 +273,48 @@ function runoffMap() {
 
 function skyMap() {
   const c=painter(512,512)
-  const g=c.createLinearGradient(0,0,0,512)
-  g.addColorStop(0,'#555568')
-  g.addColorStop(.33,'#b5bec1')
-  g.addColorStop(.49,'#e6d9c5')
-  g.addColorStop(.76,'#9b969c')
-  g.addColorStop(1,'#57576e')
-  c.fillStyle=g
+  const sky=c.createLinearGradient(0,0,0,512)
+  sky.addColorStop(0,'#489ddb')
+  sky.addColorStop(.48,'#84cbe9')
+  sky.addColorStop(1,'#c3e6ef')
+  c.fillStyle=sky
   c.fillRect(0,0,512,512)
-  for(let tier=0;tier<3;tier++)for(let j=0;j<9;j++){
-    const x=(j*127+tier*61)%537-21,y=106+tier*55+(j*47+tier*7)%181
-    const w=13+(j*23)%33+tier*7
-    paintedPoly(c,['#716e8540','#54586c55','#343b5755'][tier],[x,512,x,y+40,x+w*.18,y+24,x+w*.36,y+31,x+w*.43,y,x+w*.59,y+17,x+w*.68,y+24,x+w,y+27,x+w,512])
+  for(let tier=0;tier<3;tier++)for(let j=0;j<7;j++){
+    const x=(j*113+tier*68)%542-30,y=113+tier*61+(j*73+tier*37)%124
+    const w=17+(j*29)%36+tier*4
+    paintedPoly(c,['#93c8dc80','#77b6d1a0','#5da0bea0'][tier],[x,512,x,y+54,x+w*.17,y+26,x+w*.36,y+36,x+w*.43,y,x+w*.61,y+24,x+w*.72,y+34,x+w,y+38,x+w,512])
   }
-  paintedPoly(c,'#f8e7d326',[210,0,335,0,265,512,63,512])
-  paintedPoly(c,'#48485f48',[0,48,0,384,73,512,171,512,73,148])
+  for(const [x,y,k] of [[-111,249,1.06],[338,309,1.2],[-34,390,.64],[187,166,.49]]){
+    c.save()
+    c.translate(x,y)
+    c.scale(k,k)
+    paintedPoly(c,'#dbf5f5b3',[0,52,28,28,70,29,75,12,100,0,128,17,167,14,183,28,220,37,201,53])
+    paintedPoly(c,'#f6fcf4d4',[0,50,41,28,68,29,78,9,101,1,127,17,146,16,160,29,119,26,98,37,77,29,53,44])
+    c.restore()
+  }
   return canvasMap(c)
+}
+
+function sprigGeometry() {
+  const rng=noise(366),p:number[]=[],color:number[]=[]
+  const paint=new T.Color()
+  const row=(x:number,y:number,z:number)=>{p.push(x,y,z);paint.toArray(color,color.length)}
+  for(let i=0;i<12;i++){
+    const spread=i%2===0?-1:1
+    const at=i*.087
+    const x=.11*Math.sin(at*4),y=at-.37,z=(rng()-.5)*.17
+    const r=(.25+rng()*.25)*(1-at*.39)
+    const t=(.06+rng()*.09)
+    paint.setHex(i%3===0?0x82d0bd:0x55acaa)
+    row(x,y,z);row(x+spread*r*.57,y+t,z+.095);row(x+spread*r,y+t*.15,z-.048)
+    paint.setHex(i%3===0?0x508d98:0x257d83)
+    row(x,y,z);row(x+spread*r,y+t*.15,z-.048);row(x+spread*r*.52,y-t*.72,z+.028)
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(color,3))
+  geo.computeVertexNormals()
+  return geo
 }
 
 function signMap(words:string, arrow=false) {
@@ -361,7 +388,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   paintedSky.frustumCulled=false
   paintedSky.renderOrder=-100
   scene.add(paintedSky)
-  const matteAnchors=[.66,.67,.61,.67]
+  const matteAnchors=[.745,.725,.442,.71]
   function setMatteCrop(out:T.Vector4,index:number,aspect:number,p:Player,o:Options){
     const w=Math.min(1,aspect/1.5)*.948,h=Math.min(1,1.5/aspect)*.948
     const drift=o.reduce?0:clamp(p.x*.008,-.05,.05)
@@ -370,8 +397,8 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     const y=clamp(.52+rise,h*.5+.018,1-h*.5-.018)
     out.set((index%2+x-w*.5)*.5,((index<2?1:0)+y-h*.5)*.5,w*.5,h*.5)
   }
-  const sun=new T.DirectionalLight(0xffcd9a,2.45)
-  const hemi=new T.HemisphereLight(0xfff3e5,0x6e5752,1.46)
+  const sun=new T.DirectionalLight(0xffefd8,2.48)
+  const hemi=new T.HemisphereLight(0xf1f8ff,0x718bb6,1.61)
   const rim=new T.DirectionalLight(0xaac7d6,.34)
   rim.position.set(9,7,-10)
   scene.add(rim)
@@ -383,16 +410,17 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   sun.shadow.bias=-.0003
   scene.add(sun,sun.target,hemi)
   const themes=spec.biomes.map((b,i)=>({
-    fog:new T.Color([0x313646,0x2b4965,0x463748,0x595875][i]), bg:new T.Color([0x374451,0x3f6171,0x594159,0x71718d][i]),
-    sun:new T.Color(b.sunHex).lerp(new T.Color(0xffffff),.34),
-    sky:new T.Color(b.ambientSkyHex).lerp(new T.Color(0xffffff),.60),
-    ground:new T.Color(b.ambientGroundHex).lerp(new T.Color(0xb29074),.36),
-    opening:new T.Color([0x8a9398,0x81b4d5,0xc090a7,0xc4b9df][i]),
-    rays:[.19,.14,.13,.105][i],
-    rim:new T.Color([0xa3aab8,0x86d1e9,0xc195bb,0xc0d4df][i]),
-    bloom:[.18,.15,.14,.08][i],
-    ventX:[-6.35,6.8,-6.0,4.1][i],
-    haze:b.fogDensity*.86
+    fog:new T.Color([0x8bb8d4,0x99c9e8,0xb5abda,0xadcaec][i]),
+    bg:new T.Color([0x73b5e0,0x83c2e6,0xbeaad9,0xacd9f0][i]),
+    sun:new T.Color([0xfff2ce,0xf0faff,0xffe3c3,0xfff8df][i]),
+    sky:new T.Color([0xe5f6ff,0xdeefff,0xe8e9ff,0xe9f7ff][i]),
+    ground:new T.Color([0x6888a7,0x7598cc,0x9480b3,0x809cc0][i]),
+    opening:new T.Color([0xadd7e9,0xaacde5,0xe1bade,0xd4e8fa][i]),
+    rays:[.11,.13,.12,.095][i],
+    rim:new T.Color([0xc1e9e3,0xb4e3fb,0xe0bddd,0xc2e5ef][i]),
+    bloom:[.066,.097,.075,.053][i],
+    ventX:[-6.35,6.8,-6,4.1][i],
+    haze:b.fogDensity*.82
   }))
   const box=new T.BoxGeometry(1,1,1)
   const deckBox=deckGeometry()
@@ -447,13 +475,13 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   const decks=surfaceNames.map((k,i)=>{
     const texture=surfaceMap(k,i)
     return batch(new T.MeshToonMaterial({
-      color:[0xd4d6e5,0xf3d4b0,0xa2ddff,0xffd4ab,0xffbdd8,0xeac1bd][i],
+      color:[0xe9eadf,0xf1d8a5,0xa9eefe,0xffd6c3,0xffc3d6,0xf2dbcf][i],
       map:texture,vertexColors:true,gradientMap:celRamp,
       emissive:[0x151820,0x19130e,0x132432,0x28151e,0x27111b,0x21141f][i]
     }),84,deckBox,true)
   })
-  const lip=[0xefddbe,0xe9ad63,0xb8eef6,0xffd897,0xffa7bd,0xda9c89]
-  const strut=[0x53576c,0x3a465b,0x437caa,0x8e5363,0x772e57,0x78485f]
+  const lip=[0xffebbb,0xf8bd65,0xc6f3fc,0xffd891,0xffadc9,0xe9a987]
+  const strut=[0x687994,0x3b5173,0x467fb3,0x995f9e,0x914574,0x8f627a]
   const badges:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[]
   function plaque(txt:string,x:number,y:number,z:number,w:number,alpha:number,arrow=false) {
     const m=new T.Mesh(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:signMap(txt,arrow),transparent:true,depthWrite:false,opacity:alpha}))
@@ -556,58 +584,58 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
         for(const side of (main?(phase===0?[1]:[-1,1]):[phase===1?-1:1])){
           const x=side*(main?7.9:9.7)
           const r=main?2.2:3.15
-          part(arches,x,y+6.4,-9.7,r,r,r,0x775340)
-          if(!main)part(arches,x,y+6.4,-9.85,r*.76,r*.76,r*.76,0x4b3e40)
-          for(let k=0;k<(main?4:6);k++)part(middle,x,y+6.4,-9.74,.13,r*1.9,.14,0x453734,k*Math.PI/(main?4:6))
+          part(arches,x,y+6.4,-9.7,r,r,r,0xb49b68)
+          if(!main)part(arches,x,y+6.4,-9.85,r*.76,r*.76,r*.76,0x657da4)
+          for(let k=0;k<(main?4:6);k++)part(middle,x,y+6.4,-9.74,.13,r*1.9,.14,0x709194,k*Math.PI/(main?4:6))
           if(!main){
-            part(middle,x,y+2.1,-10,1.9,5,1.9,0x4a3836)
-            part(middle,x,y+10.9,-10,1.9,5,1.9,0x4a3836)
+            part(middle,x,y+2.1,-10,1.9,5,1.9,0xcbb68c)
+            part(middle,x,y+10.9,-10,1.9,5,1.9,0xcbb68c)
           }
         }
       }else if(zone===1){
         for(const side of [-1,1]){
           const x=side*(9.7+phase*.6)
-          part(crystals,x,y+6.8,-11.6,3.7,17.4,2.4,0x3c5867,-side*.23)
-          part(crystals,x-side*1.16,y+8.5,-10.5,1.19,9.1,1.2,0x4f6b75,Math.PI-side*.18)
+          part(crystals,x,y+6.8,-11.6,3.7,17.4,2.4,0x8bb8dd,-side*.23)
+          part(crystals,x-side*1.16,y+8.5,-10.5,1.19,9.1,1.2,0x90abd2,Math.PI-side*.18)
           for(let i=0;i<5;i++){
             const value=(i*13+j*9+170)%17
             const h=1.05+(value%7)*.66
             const xx=side*(5.7+i*.89)
-            part(crystals,xx,y+2.2-h*.5,-8.6,.21+value*.025,h,.43,[0x638895,0x7293a1][i%2],Math.PI+side*.086)
+            part(crystals,xx,y+2.2-h*.5,-8.6,.21+value*.025,h,.43,[0xa8cdec,0xb4d7e9][i%2],Math.PI+side*.086)
           }
         }
         if(phase===0){
-          for(const side of [-1,1])part(middle,side*8.4,y+9.4,-16.3,.29,8.9,1.21,0x46626e,side*.68)
+          for(const side of [-1,1])part(middle,side*8.4,y+9.4,-16.3,.29,8.9,1.21,0x7293b3,side*.68)
         }
       }else if(zone===2){
         for(const side of [-1,1]){
           const x=side*(8.4+(phase%2)*1.1)
           const z=-13.6-phase*.42
           const y2=y+6.3+(side===1?2.3:0)
-          part(arches,x,y2,z,2.02,5.4,2.05,0x6d5a62)
-          part(middle,x,y2,z-1.6,2.55,8.7,.27,0x57424d)
-          part(middle,x+side*.78,y2,z-.28,.12,8.3,.24,0x77534f)
-          part(middle,x-side*.76,y2,z-.27,.13,7.2,.24,0x83635f)
-          part(middle,x+side*2.9,y2,z-2.2,.29,12.25,.92,0x574950,side*.26)
-          for(let k=-2;k<=2;k++)part(middle,x,y2+k*1.44,z-.72,2.48,.07,.12,0x6b5656)
+          part(arches,x,y2,z,2.02,5.4,2.05,0xb295b3)
+          part(middle,x,y2,z-1.6,2.55,8.7,.27,0x8d8cba)
+          part(middle,x+side*.78,y2,z-.28,.12,8.3,.24,0xb99d91)
+          part(middle,x-side*.76,y2,z-.27,.13,7.2,.24,0xc8a994)
+          part(middle,x+side*2.9,y2,z-2.2,.29,12.25,.92,0xb398b5,side*.26)
+          for(let k=-2;k<=2;k++)part(middle,x,y2+k*1.44,z-.72,2.48,.07,.12,0xa580a3)
         }
-        if(phase===0)part(arches,0,y+13,-24,9.8,10.5,4,0x695761)
+
       }else if(phase===1||phase===3){
         for(const side of [-1,1]){
           const x=side*(phase===1?12.2:10.25)
           const z=phase===1?-16.2:-14.6
-          part(middle,x,y-1.4,z,2.1,21.6,2.5,0x5f737f)
-          part(crystals,x,y+12,z,1.48,4.7,1.32,0x91a2a4)
-          part(middle,x-side*.64,y-1.45,z+1.31,.09,21.2,.16,0x8a9da0)
+          part(middle,x,y-1.4,z,2.1,21.6,2.5,0xd1d2c9)
+          part(crystals,x,y+12,z,1.48,4.7,1.32,0xa1afcf)
+          part(middle,x-side*.64,y-1.45,z+1.31,.09,21.2,.16,0xe8dbb6)
         }
       }
     }
     if(row>=29){
-      part(crownRibs,0,499,-24,10.35,14.6,6.7,0x73818b,-.13*Math.PI)
-      part(crownRibs,0,499,-23.7,8.85,12.8,5.7,0x65737e,-.13*Math.PI)
+      part(crownRibs,0,499,-24,10.35,14.6,6.7,0xe4d6b2,-.13*Math.PI)
+      part(crownRibs,0,499,-23.7,8.85,12.8,5.7,0xc6afd1,-.13*Math.PI)
       for(const side of [-1,1]){
-        part(middle,side*10.25,493,-23,1.3,17,1.37,0x687982)
-        part(middle,side*11.2,484,-22.2,2.15,4.6,1.6,0x667681)
+        part(middle,side*10.25,493,-23,1.3,17,1.37,0xb6b3ca)
+        part(middle,side*11.2,484,-22.2,2.15,4.6,1.6,0xc1bed0)
       }
     }
     flush(crystals)
@@ -615,6 +643,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     flush(crownRibs)
   }
   const middle=batch(new T.MeshLambertMaterial({map:finish}),580)
+  const foliage=batch(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),36,sprigGeometry())
   const conduits=batch(new T.MeshStandardMaterial({color:0xeadac7,roughness:.66,metalness:.18}),172,new T.CylinderGeometry(.5,.5,1,8))
   const runoff=batch(new T.MeshLambertMaterial({map:runoffMap(),color:0x9bbdc6,transparent:true,depthWrite:false,opacity:.78}),6,new T.PlaneGeometry(1,1))
   runoff.renderOrder=1
@@ -625,27 +654,27 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       const y=level*15+6.35
       const x=level===0?7.19:level===4?-6.78:8.2
       const side=Math.sign(x),z=level===4?-11.94:-11.48
-      part(middle,x,y,z-.72,3.46,6.58,1.95,0x4d3932)
-      part(middle,x,y,z+.29,2.81,5.78,.13,0x352c2c)
-      part(middle,x,y+.27,z+.43,1.97,3.01,.28,0x4b3a33)
+      part(middle,x,y,z-.72,3.46,6.58,1.95,0xcbbd9b)
+      part(middle,x,y,z+.29,2.81,5.78,.13,0x6594a7)
+      part(middle,x,y+.27,z+.43,1.97,3.01,.28,0x6b9b9d)
       for(const j of [-1,1]){
-        part(middle,x+j*1.33,y,z+.42,.12,5.3,.18,0x8b6d50)
-        part(middle,x+j*1.40,y-.19,z+.44,.17,1.29,.22,0x62483d)
-        part(conduits,x+j*1.06,y+1.06,z+.62,.43,3.1,.43,0x90705a,-j*.32)
-        part(conduits,x+j*1.51,y+.34,z+.62,.65,.23,.65,0x796157,-j*.32)
-        part(conduits,x+j*.57,y-2.25,z+.63,.45,4.41,.45,0x6e5246)
-        part(conduits,x+j*.57,y-2.31,z+.64,.68,.31,.69,0x927662)
-        for(const h of [-2.21,2.15])part(middle,x+j*1.22,y+h,z+.49,.135,.135,.15,0x977f69)
-        part(middle,x+j*.83,y+2.43,z+.63,.62,.084,.19,0x725e4e,j*.42)
+        part(middle,x+j*1.33,y,z+.42,.12,5.3,.18,0xd2b37c)
+        part(middle,x+j*1.40,y-.19,z+.44,.17,1.29,.22,0xa69177)
+        part(conduits,x+j*1.06,y+1.06,z+.62,.43,3.1,.43,0xbda779,-j*.32)
+        part(conduits,x+j*1.51,y+.34,z+.62,.65,.23,.65,0xb08e61,-j*.32)
+        part(conduits,x+j*.57,y-2.25,z+.63,.45,4.41,.45,0x9d976f)
+        part(conduits,x+j*.57,y-2.31,z+.64,.68,.31,.69,0xd1b17d)
+        for(const h of [-2.21,2.15])part(middle,x+j*1.22,y+h,z+.49,.135,.135,.15,0xe2c894)
+        part(middle,x+j*.83,y+2.43,z+.63,.62,.084,.19,0xc5aa75,j*.42)
       }
       for(let j=0;j<8;j++){
         const tx=x-.81+j*.234
-        part(middle,tx,y+.28,z+.60,j===2||j===5?.115:.081,2.61,.14,j%3===0?0x846449:0x73553f)
-        if(j%2===1)part(middle,tx-.10,y-.46-j*.16,z+.56,.032,.92,.048,0xa17048)
+        part(middle,tx,y+.28,z+.60,j===2||j===5?.115:.081,2.61,.14,j%3===0?0xb5bf99:0x8eb4b1)
+        if(j%2===1)part(middle,tx-.10,y-.46-j*.16,z+.56,.032,.92,.048,0xb6b776)
       }
-      part(middle,x-side*.64,y+2.09,z+.48,.94,.39,.09,0x796958)
-      part(middle,x-side*.64,y+2.195,z+.535,.64,.038,.07,0xab8e6e)
-      part(middle,x+side*1.92,y-1.32,z-.55,.32,3.82,.54,0x3e332d,side*.54)
+      part(middle,x-side*.64,y+2.09,z+.48,.94,.39,.09,0x598d9b)
+      part(middle,x-side*.64,y+2.195,z+.535,.64,.038,.07,0xd9bd81)
+      part(middle,x+side*1.92,y-1.32,z-.55,.32,3.82,.54,0x948f97,side*.54)
     }
     for(const level of [9,12,14,15]){
       if(Math.abs(row-level)>3)continue
@@ -653,118 +682,143 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       const x=level===12?-5.65:level===15?-7.05:6.72
       const z=level===12?-10.05:-10.59-(level%3)*.51
       const s=Math.sign(x),h=level===12?17.7:10.5
-      part(middle,x,y,z-1.62,3.08,h,2.05,0x293f48,s*.05)
-      part(middle,x+s*1.42,y,z-.35,.36,h,.74,0x435c63,s*.05)
-      part(middle,x-s*1.35,y+1,z-.88,.28,h*.72,.46,0x52717b,s*.05)
-      part(middle,x,y+h*.5-.61,z-.88,2.96,1.12,.78,0x415860,s*.05)
-      part(middle,x,y+h*.5-.95,z-.43,2.35,.52,.20,0x26383f,s*.04)
-      part(conduits,x+s*1.13,y+1.24,z,.39,h*.85,.39,0x71828a,s*.04)
+      part(middle,x,y,z-1.62,3.08,h,2.05,0x719ba8,s*.05)
+      part(middle,x+s*1.42,y,z-.35,.36,h,.74,0xc5cede,s*.05)
+      part(middle,x-s*1.35,y+1,z-.88,.28,h*.72,.46,0xa9c6ce,s*.05)
+      part(middle,x,y+h*.5-.61,z-.88,2.96,1.12,.78,0xc3ccdd,s*.05)
+      part(middle,x,y+h*.5-.95,z-.43,2.35,.52,.20,0x6ba1ae,s*.04)
+      part(conduits,x+s*1.13,y+1.24,z,.39,h*.85,.39,0x8fb1ba,s*.04)
       for(const j of [-1,1]){
-        part(conduits,x+s*1.13,y+j*(h*.28),z,.565,.29,.55,0x8a9ca5,s*.04)
-        part(middle,x+j*.8,y+h*.41,z-.33,.24,.90,.32,0x5d7c87)
+        part(conduits,x+s*1.13,y+j*(h*.28),z,.565,.29,.55,0xbdd0d7,s*.04)
+        part(middle,x+j*.8,y+h*.41,z-.33,.24,.90,.32,0xadc6df)
       }
       if(level===12){
-        part(middle,x+s*.62,y+1.6,z-.35,.86,h*.54,.22,0x2c444d,s*.044)
-        part(middle,x-s*.35,y+.52,z-.43,.12,h*.92,.21,0x7391a0,s*.072)
-        part(middle,x-s*.63,y+2.2,z-.54,.19,h*.62,.17,0x507787,s*.042)
+        part(middle,x+s*.62,y+1.6,z-.35,.86,h*.54,.22,0x79a8bf,s*.044)
+        part(middle,x-s*.35,y+.52,z-.43,.12,h*.92,.21,0xdfecee,s*.072)
+        part(middle,x-s*.63,y+2.2,z-.54,.19,h*.62,.17,0x7fb3ca,s*.042)
       }
       part(runoff,x-s*.38,y-.3,z-.265,level===12?2.51:2.12,h*.96,1,level===12?0xb4d2d3:0xadc6c9,s*.035)
     }
     flush(runoff)
   }
   function shaft(row:number) {
-    middle.count=conduits.count=0
+    middle.count=conduits.count=foliage.count=0
     for(const s of [-1,1]) {
       for(let i=row-4;i<=row+4;i++) {
         const y=i*15
         const zone=region(y)
         const z=zone===3?-8.6:zone===2?-5.5:-4.2
-        const wall=[0x49403e,0x34434c,0x4e3f46,0x4a575e][zone]
-        const beam=[0x342d2d,0x303c45,0x423440,0x46545e][zone]
-        const accent=[0x70482e,0x536575,0x6b4e45,0x74818a][zone]
+        const wall=[0xd6c8aa,0x9bb5cd,0xc1abbe,0xc8cbd5][zone]
+        const beam=[0x879ab0,0x6b98b4,0xb095ba,0x9eaecb][zone]
+        const accent=[0xbd9c66,0x80b4bc,0xc5aa80,0xc8a975][zone]
         const x=s*(zone===3?15.35:13.85)
-        part(zone<=1?outerSkin:middle,x,y+7.5,z,3.4,15.04,4.65,wall)
+        part(zone<=1?outerSkin:middle,x,y+7.5,z,3.02,15.04,4.45,wall)
+        if((zone===0&&i%2===0)||(zone===3&&i%3===1)){
+          const ox=s*(zone===0?(i%4===0?8.9:10.03):11.2)
+          const oz=zone===0?-8.15:-12.8
+          part(middle,ox,y+2.7,oz-.37,1.08,6.1,.72,zone===0?0x97a8ad:0xbfcace)
+          part(middle,ox,y+.14,oz-.04,1.33,.59,.8,zone===0?0xaab6ad:0xd4cfb5)
+          part(middle,ox+s*.39,y+3.12,oz+.02,.073,5.43,.21,0xa4a985)
+          for(let q=0;q<3;q++){
+            const dx=s*(q*.30-.28),yy=y+1.42+q*.42
+            part(foliage,ox+dx,yy,oz+.45+q*.05,1.22-q*.18,1.55-q*.12,1.16,q===2?0xccebc0:0xd8f3f1,(q-1)*s*.41)
+          }
+        }
         part(middle,x-s*1.5,y+7.5,z+2.35,.47,15.04,.65,beam)
         part(middle,x-s*1.71,y+7.5,z+2.71,.085,14.95,.15,accent)
         if(zone===0){
           if(s<0){
             const px=-7.83,pz=-10.25
-            part(conduits,px,y+7.5,pz,1.10,15.04,1.10,0x6e4940)
-            part(conduits,px-.87,y+7.5,pz-.34,.43,15.04,.43,0x85604a)
-            for(const height of [3.1,10.2])part(conduits,px,y+height,pz,1.33,.30,1.31,0x786053)
-            part(conduits,px-.87,y+5.7,pz-.34,.61,.38,.61,0x665149)
+            part(conduits,px,y+7.5,pz,1.10,15.04,1.10,0x579fa5)
+            part(conduits,px-.87,y+7.5,pz-.34,.43,15.04,.43,0xa89f73)
+            for(const height of [3.1,10.2])part(conduits,px,y+height,pz,1.33,.30,1.31,0xb4ad8b)
+            part(conduits,px-.87,y+5.7,pz-.34,.61,.38,.61,0x97a5a4)
             if(i%3===0){
-              part(conduits,px-.48,y+3.4,pz+.08,1.18,3.1,1.17,0x72554b,-.3)
-              part(conduits,px-.88,y+2.4,pz+.08,1.39,.34,1.32,0x836f5c,-.3)
-              part(middle,px-.77,y+3.5,pz-1.5,2.33,5.8,1.28,0x322628)
+              part(conduits,px-.48,y+3.4,pz+.08,1.18,3.1,1.17,0x8aa9a5,-.3)
+              part(conduits,px-.88,y+2.4,pz+.08,1.39,.34,1.32,0xc1bb8b,-.3)
+              part(middle,px-.77,y+3.5,pz-1.5,2.33,5.8,1.28,0x7c9fad)
             }
           }else if(i%3!==0){
-            part(conduits,9.31,y+7.5,-11.2,.36,15.03,.36,0x6d5449)
-            part(conduits,9.31,y+8.4,-11.2,.53,.19,.53,0x725b51)
+            part(conduits,9.31,y+7.5,-11.2,.36,15.03,.36,0x77a4a5)
+            part(conduits,9.31,y+8.4,-11.2,.53,.19,.53,0xb4b38e)
           }
         }else if(zone===1){
           if(s>0){
             const px=7.96,pz=-9.85
-            part(middle,px+.54,y+7.5,pz-.95,2.16,15.04,1.54,0x3d5f70)
-            part(middle,px-.39,y+7.5,pz-.09,.14,15.04,.17,0x7697a0)
-            part(conduits,px+.23,y+7.5,pz,.77,15.04,.78,0x688791)
-            part(conduits,px+.23,y+4.0,pz,1.02,.36,1.02,0x5d767f)
-            if(i%3===2)part(conduits,px+.24,y+6.45,pz,.93,2.65,.93,0x6e8288)
+            part(middle,px+.54,y+7.5,pz-.95,2.16,15.04,1.54,0x92b9d1)
+            part(middle,px-.39,y+7.5,pz-.09,.14,15.04,.17,0xc3d6df)
+            part(conduits,px+.23,y+7.5,pz,.77,15.04,.78,0x78a9c5)
+            part(conduits,px+.23,y+4.0,pz,1.02,.36,1.02,0x7fa8bd)
+            if(i%3===2)part(conduits,px+.24,y+6.45,pz,.93,2.65,.93,0xa9c2d4)
           }else{
-            part(conduits,-10.0,y+7.5,-10.84,.36,15.04,.37,0x617b89)
-            part(conduits,-10.0,y+10.3,-10.84,.51,.26,.51,0x728791)
+            part(conduits,-10.0,y+7.5,-10.84,.36,15.04,.37,0x82b6c9)
+            part(conduits,-10.0,y+10.3,-10.84,.51,.26,.51,0xa6c3cf)
           }
         }else if(zone===2&&s===1){
-          part(conduits,10.16,y+7.5,-12.38,.32,15.04,.32,0x7c6261)
-          part(conduits,10.16,y+7.9,-12.38,.5,.31,.5,0x52444c)
+          part(conduits,10.16,y+7.5,-12.38,.32,15.04,.32,0xa894b2)
+          part(conduits,10.16,y+7.9,-12.38,.5,.31,.5,0x937c9f)
         }
         if(zone===0){
-          part(middle,s*10.95,y+2,-4.64,2.25,.70,.93,0x554843)
-          part(middle,s*7.65,y+5,-8,.38,11.8,.63,0x463a3a,s*-.655)
-          part(middle,s*7.65,y+5,-7.66,.15,11.7,.18,0x655447,s*-.655)
+          part(middle,s*10.95,y+2,-4.64,2.25,.70,.93,0x9ea9ba)
+          if(i%3===0){
+            part(middle,s*9.05,y+5,-8,.30,9.4,.62,0x9daeb5,s*-.53)
+            part(middle,s*9.05,y+5,-7.66,.109,9.3,.18,0xd7c4a3,s*-.53)
+          }
           if(i%2===0){
-            part(middle,s*10.1,y+1,-10.5,4.1,.29,1.17,0x4e3e3a,s*.085)
-            part(middle,s*10.1,y+1.48,-9.87,4.10,.05,.11,0x574741,s*.085)
-            for(let k=0;k<3;k++)part(middle,s*(8.72+k*1.36),y+1.14,-9.9,.075,.63,.09,0x4f4139)
+            part(middle,s*10.1,y+1,-10.5,4.1,.29,1.17,0x9ba9aa,s*.085)
+            part(middle,s*10.1,y+1.48,-9.87,4.10,.05,.11,0xb6bea7,s*.085)
+            for(let k=0;k<3;k++)part(middle,s*(8.72+k*1.36),y+1.14,-9.9,.075,.63,.09,0x9eaea6)
           }
         }else if(zone===1){
-          part(middle,s*10.5,y+5.4,-6.5,.41,9.4,.6,0x456270,s*.31)
-          part(middle,s*10.5,y+5.4,-6.16,.084,9.4,.14,0x66808e,s*.31)
+          part(middle,s*10.5,y+5.4,-6.5,.41,9.4,.6,0x9bbed4,s*.31)
+          part(middle,s*10.5,y+5.4,-6.16,.084,9.4,.14,0xc2d4dc,s*.31)
         }else if(zone===2){
-          part(middle,s*11.00,y+6.8,-6.95,.27,10.5,.47,0x694c46,s*.61)
-          part(middle,s*11.00,y+6.8,-6.95,.27,10.5,.47,0x694c46,s*-.61)
+          part(middle,s*11.00,y+6.8,-6.95,.27,10.5,.47,0xb8a0bb,s*.61)
+          part(middle,s*11.00,y+6.8,-6.95,.27,10.5,.47,0xb8a0bb,s*-.61)
         }else{
-          part(middle,s*12.5,y+1,-8.9,.30,8.4,.7,0x596b75,s*.43)
+          part(middle,s*12.5,y+1,-8.9,.30,8.4,.7,0xbac5d6,s*.43)
         }
       }
     }
-    part(middle,baseX,baseY-8.22,-.4,Math.max(7,base?.w??7),14.8,3.43,0x484241)
+    part(middle,baseX,baseY-8.22,-.4,Math.max(7,base?.w??7),14.8,3.43,0xc6c1aa)
+    part(middle,baseX,baseY-1.48,1.389,5.18,1.15,.123,0x34596e)
+    part(middle,baseX,baseY-2.14,1.473,5.5,.09,.12,0xc5a978)
+    part(middle,baseX,baseY-.86,1.473,5.5,.083,.12,0xbdac87)
     for(let j=-3;j<=3;j++){
       const u=baseX+j*3.42
-      part(middle,u,baseY-6.3,1.354,3.35,7.45,.1,0x322f2e)
-      part(middle,u,baseY-6.3,1.407,3.04,7.32,.08,0x25252a)
-      part(middle,u,baseY-2.69,1.46,2.84,.073,.045,0x725947)
-      for(let i=0;i<8;i++)part(middle,u,baseY-3.17-i*.35,1.45,2.35,.15,.06,0x383537)
+      part(middle,u,baseY-6.3,1.354,3.35,7.41,.104,0xd0c8b2)
+      part(middle,u,baseY-5.91,1.421,2.34,5.84,.06,0x719bab)
+      part(middle,u,baseY-6.1,1.459,1.99,5.34,.043,0x537b99)
+      for(const x of [-.95,.95]){
+        part(middle,u+x,baseY-5.88,1.491,.18,5.88,.064,0x9eb4b3)
+        part(middle,u+x*.72,baseY-3.78,1.518,.063,1.24,.065,0xb9a987,x*.26)
+      }
+      part(middle,u,baseY-3.08,1.49,2.71,.198,.14,0xb5aa8e)
+      part(middle,u,baseY-8.74,1.49,2.66,.21,.14,0xacb1a5)
       if(Math.abs(j)>1){
-        part(middle,u,baseY-1.7,1.345,3.3,1.23,.05,0x373536)
-        for(let i=0;i<4;i++)part(middle,u-.64+i*.428,baseY-1.72,1.39,.14,.66,.031,0x594e3d,-.48)
-        for(let k=-1;k<2;k+=2)part(middle,u+k*1.46,baseY-1.73,1.4,.088,.088,.07,0x827360)
+        part(middle,u,baseY-1.64,1.445,2.33,.63,.087,0x99a598)
+        part(middle,u,baseY-1.64,1.50,1.81,.064,.063,0xc5af80)
+        for(const d of [-1,1])part(middle,u+d*.96,baseY-1.64,1.52,.15,.15,.045,0xbfb896,d*.785)
       }
     }
-    part(middle,baseX,baseY-2.42,1.31,Math.max(7,base?.w??7),.14,.14,0x222324)
+    part(middle,baseX,baseY-2.42,1.39,Math.max(7,base?.w??7),.17,.18,0xa8b7b4)
     for(let i=Math.max(1,Math.ceil((row*15-52)/50));i<=Math.min(10,Math.floor((row*15+59)/50));i++){
-      part(middle,i%2?8.7:-8.7,i*50+1,-9.18,5.4,2.5,.10,0x424146)
+      part(middle,i%2?8.7:-8.7,i*50+1,-9.18,5.4,2.5,.10,0x506c93)
     }
     architecture(row)
     mechanical(row)
     flush(middle)
     flush(conduits)
     flush(outerSkin)
+    flush(foliage)
   }
-  const gems=batch(new T.MeshStandardMaterial({color:0xffdf5b,emissive:0xe49805,roughness:.34}),24,new T.OctahedronGeometry(.37))
+  const gemShape=new T.OctahedronGeometry(.37)
+  const gems=batch(new T.MeshStandardMaterial({color:0xffcf43,emissive:0xb9640b,roughness:.34}),24,gemShape)
+  const gemInk=batch(new T.MeshBasicMaterial({color:0x2b4159,side:T.BackSide,fog:false}),24,gemShape)
   const gates=batch(new T.MeshStandardMaterial({color:0xffffff,roughness:.7}),8,new T.CylinderGeometry(.84,.62,1,12))
   function ledges(p:Player,o:Options,time:number) {
     frame.count=lights.count=gems.count=gates.count=ink.count=0
+    gemInk.count=0
     for(let i=0;i<6;i++)decks[i].count=0
     let next=Infinity
     if(p.grounded){
@@ -784,7 +838,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       const y=a.y
       const u=x+sa*a.h*.5,v=y-ca*a.h*.5
       const h=a.h,w=a.w
-      part(ink,u,v,0,w+.072,h+.058,2.61,0x181927,angle)
+      part(ink,u,v,0,w+.075,h+.060,2.61,0x263b62,angle)
       part(decks[t],u,v,0,w,h,2.55,0xffffff,angle)
       part(frame,x+sa*.055,y-ca*.055,1.305,w,.11,.1,lip[t],angle)
       part(frame,x+sa*(h-.04),y-ca*(h-.04),1.298,w,.095,.08,strut[t],angle)
@@ -831,7 +885,10 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       if(a.shard&&!o.collected?.has(a.id)){
         part(lights,x+sa*.053,y-ca*.053,1.369,w-.22,.084,.055,0xffad29,angle)
         const fy=y+1.21+(o.reduce?0:.09*Math.sin(time*2.8))
-        part(gems,x,fy,0,.88,1.4,.87,0xffffff,o.reduce?0:Math.sin(time*1.8)*.24)
+        const twist=o.reduce?0:Math.sin(time*1.8)*.24
+        const stroke=1.12
+        part(gemInk,x,fy,0,.88*stroke,1.4*stroke,.87*stroke,0xffffff,twist)
+        part(gems,x,fy,0,.88,1.4,.87,0xffffff,twist)
         for(let j=0;j<4;j++){
           const k=j*Math.PI*.5+(o.reduce?0:time*.55)
           part(lights,x+Math.cos(k)*.53,fy+Math.sin(k)*.67,.2,.042,.085,.045,0xffe474,k-Math.PI/2)
@@ -852,10 +909,23 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     flush(lights)
     flush(gates)
     flush(gems)
+    flush(gemInk)
   }
 
   const nara=createNaraRig(scene)
-  const dots=batch(new T.MeshBasicMaterial({fog:false,depthTest:false}),14,new T.SphereGeometry(1,7,5))
+  function guideDotGeometry(){
+    const face=new T.CircleGeometry(1,16),rim=new T.RingGeometry(1,1.44,16)
+    for(const [shape,tint] of [[face,0xffffff],[rim,0x25354c]] as const){
+      const rgb=new T.Color(tint),count=shape.getAttribute('position').count
+      const colors=new Float32Array(count*3)
+      for(let i=0;i<count;i++)rgb.toArray(colors,i*3)
+      shape.setAttribute('color',new T.BufferAttribute(colors,3))
+    }
+    const geometry=mergeGeometries([face,rim])
+    face.dispose();rim.dispose()
+    return geometry
+  }
+  const dots=batch(new T.MeshBasicMaterial({fog:false,depthTest:false,depthWrite:false,vertexColors:true}),14,guideDotGeometry())
   dots.renderOrder=20
   function trajectory(p:Player,o:Options) {
     dots.count=0
@@ -1052,7 +1122,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     }
     shafts.position.set(cx*.58+3,cy+2,-8.85)
     shafts.scale.set(39,31,1)
-    shafts.material.opacity=T.MathUtils.lerp(from.rays,to.rays,t)*(artReady?.72:1)
+    shafts.material.opacity=T.MathUtils.lerp(from.rays,to.rays,t)*(artReady?.44:1)
     shafts.material.color.copy(tint)
     dust.count=0
     if(o.quality!=='low'){

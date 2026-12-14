@@ -1,10 +1,10 @@
 :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog,#replay) {
-  --panel-ink:#f0ece2;
-  --panel-dim:#c5beb1;
-  --panel-ground:#222628;
-  --panel-rule:#646560;
-  --panel-amber:#f4b177;
-  --panel-cool:#c8e5dc;
+  --panel-ink:#fff7e3;
+  --panel-dim:#d3e3ea;
+  --panel-ground:#223b50;
+  --panel-rule:#99865f;
+  --panel-amber:#ecd49b;
+  --panel-cool:#c4e6df;
   --panel-pad:clamp(16px,4vw,27px);
   color:var(--panel-ink);
 }
@@ -13,7 +13,8 @@
   width:min(calc(100vw - 24px),31rem);
   padding:0 var(--panel-pad);
   border:1px solid var(--panel-rule);
-  background:var(--panel-ground) url('/art/field-stock.webp') right bottom / cover no-repeat;
+  background:linear-gradient(#223b50ed,#223b50ed),url('/art/field-stock.webp') right bottom / cover no-repeat;
+  background-color:var(--panel-ground);
   border-radius:0;
   box-shadow:0 16px 44px #111416a6;
   scrollbar-color:#a9957b var(--panel-ground);
@@ -21,7 +22,7 @@
 }
 
 :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog)::backdrop {
-  background:#101315c7;
+  background:#0c1c33c7;
   backdrop-filter:none;
 }
 
@@ -71,12 +72,12 @@
   flex:1;
   width:auto;
   padding-inline:7px;
-  border-color:#7c7d73;
-  background:#2b3032;
+  border-color:#958664;
+  background:#31516a;
 }
 
 :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) footer button.primary {
-  color:#201810;
+  color:#243b4d;
   background:var(--panel-amber);
   border-color:var(--panel-amber);
 }
@@ -105,7 +106,7 @@
 }
 
 #settings-dialog .preferences input {accent-color:var(--panel-amber)}
-#settings-dialog .preferences select {border-color:#9a866f}
+#settings-dialog .preferences select {border-color:#ad9367;background:#31516a;color:var(--panel-ink)}
 
 #records-dialog > .fine {
   margin:0 0 13px;
@@ -186,7 +187,7 @@
 
 #altar-dialog .offer:active:not(:disabled) {
   transform:none;
-  background:#372a21;
+  background:#345b77;
 }
 
 #altar-dialog .offer strong {
@@ -301,9 +302,9 @@
 }
 
 #altar-dialog #reroll:disabled {
-  background:#29241e;
-  color:#b8a991;
-  border-color:#665c4c;
+  background:#293e4c;
+  color:#c4d8df;
+  border-color:#66808a;
 }
 
 #altar-dialog #equipped {border-top:1px solid var(--panel-rule);padding-block:9px 0}
@@ -398,7 +399,7 @@
   margin-top:6px;
   padding:7px;
   border:1px solid var(--panel-rule);
-  background:#2a241e;
+  background:#1e3b50;
   color:var(--panel-ink);
 }
 
@@ -410,7 +411,7 @@
   padding:
     var(--top) calc(var(--gutter) + env(safe-area-inset-right))
     var(--bottom) calc(var(--gutter) + env(safe-area-inset-left));
-  background:linear-gradient(180deg,#171612bb,transparent 18%,transparent 64%,#171612db 100%);
+  background:linear-gradient(180deg,#0b263dbb,transparent 18%,transparent 64%,#0b263ddb 100%);
 }
 
 #replay .replay-flag {
@@ -420,7 +421,7 @@
   align-self:flex-start;
   padding:11px 13px;
   border:1px solid #b8e0d582;
-  background:#17221e;
+  background:#1e3b50;
   color:var(--panel-cool);
   font:700 1rem/1 var(--display);
   letter-spacing:.06em;
@@ -441,7 +442,7 @@
   padding:9px 10px 10px;
   gap:8px;
   border-top:1px solid #9d8b74;
-  background:#1c1a17;
+  background:#183044;
 }
 
 #replay #replay-progress {
@@ -471,8 +472,8 @@
   min-width:0;
   padding:7px 5px;
   color:var(--panel-ink);
-  background:#2d2822;
-  border-color:#7c7d73;
+  background:#31516a;
+  border-color:#958664;
   font:700 clamp(.93rem,2.8vw,1.14rem)/1.1 var(--display);
 }
 
@@ -486,21 +487,21 @@
 
 #replay #replay-play:disabled {
   color:var(--panel-dim);
-  background:#28231e;
+  background:#293e4c;
   border-color:var(--panel-rule);
 }
 #replay #save-clip {grid-column:3}
 
 #replay #save-clip:disabled {
-  background:#29251f;
+  background:#293e4c;
   color:var(--panel-dim);
   border-color:var(--panel-rule);
 }
 
 @media (hover:hover) and (pointer:fine) {
   :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) footer button.primary:hover {
-    color:#211910;
-    background:#ffc492;
+    color:#243b4d;
+    background:#ffe5a9;
   }
 
   #replay #replay-play:hover:not(:disabled) {
@@ -508,7 +509,7 @@
   }
 
   #altar-dialog .offer:hover:not(:disabled) {
-    background:#392c21;
+    background:#345b77;
   }
 
   :is(#altar-dialog,#summit-dialog,#help-dialog,#settings-dialog,#records-dialog,#reset-dialog,#replace-run-dialog) header button.icon:hover {

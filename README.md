@@ -1,6 +1,6 @@
 # Spitefall
 
-![Nara in orange workwear and spring boots overlooking a climb](public/art/nara-cover.webp)
+![Nara in spring-powered boots on a gilded walkway above the clouds](public/art/skyward-cover.webp)
 
 Join Nara, a mechanic in spring boots, on a climb up a 500-metre industrial shaft. Big falls can earn **Spite**. Spend it on double-edged relics, then climb again with different physics.
 

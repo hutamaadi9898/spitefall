@@ -2,7 +2,8 @@
   position:absolute;
   isolation:isolate;
   overflow:hidden;
-  background:#202426 url('/art/field-stock.webp') left center / cover no-repeat;
+  color:#18334c;
+  background:linear-gradient(155deg,#e2eceb,#f6f2e5 56%);
   justify-items:start;
   padding-inline:clamp(24px,8vw,150px)
 }
@@ -11,18 +12,19 @@
   position:absolute;
   inset:0 0 0 auto;
   width:min(49%,650px);
-  background:url('/art/nara-cover.webp') center 46% / cover no-repeat;
+  background:url('/art/skyward-cover.webp') center 28% / cover no-repeat;
   z-index:-1
 }
 #boot .boot-core {width:min(46vw,490px)}
-#boot .boot-brand {color:#f1ebe0}
-#boot .boot-line {border-color:#7a7c72}
+#boot .boot-brand {color:#18334c}
+#boot .boot-line svg {color:#9b632a}
+#boot .boot-line {border-color:#a28755}
 @media (max-width:600px) {
-  #boot::before {background-image:url('/art/nara-cover-mobile.webp')}
+  #boot::before {background-image:url('/art/skyward-cover-mobile.webp')}
 }
 @media (max-width:560px) and (orientation:portrait) {
   #boot {align-items:end;justify-items:center;padding:0 26px calc(32px + env(safe-area-inset-bottom))}
-  #boot::before {inset:0 0 42%;width:auto}
+  #boot::before {inset:0 0 42%;width:auto;background-position:center 4%}
   #boot .boot-core{width:min(100%,330px)}
 }
 
