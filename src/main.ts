@@ -4,6 +4,7 @@ import {createLaunchGuide} from './launch-guide';
 import {aimStep,aimRepeatDelay,aimRepeatInterval,aimRepeatScale,defaultTapPower,dragDeadZone,heldJumpPower,jumpPreset,starterAssistHeight} from './jump-controls';
 import {relicIcon} from './relicArt';
 import {createFoley} from './foley';
+import {createNaraImpact,createNaraReplayImpact,type NaraImpactReplayFrame} from './nara-impact';
 import {FallRecorder, FallClip, capture, downloadBlob, type Pose} from './replay';
 import {climate,gatePosition} from './climate';
 import {bestFor,updateBest,type RunSeed} from './profile';
@@ -44,6 +45,8 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   foley.setMuted(prefs.mute);
   let menuPaused=true,raf=0,resetting=false;
   const recorder=new FallRecorder();
+  const naraImpact=createNaraImpact(),replayImpact=createNaraReplayImpact();
+  let illustrationReplayFrame:NaraImpactReplayFrame|undefined;
   let replay:FallClip|null=null,replaying=false,replayRunning=false,elapsedReplay=0,exporter:MediaRecorder|null=null,exportSequence=0;
   let won=false,started=false,elapsed=0,stopTime=0,summitTime=0,ticks=0,acc=0;
   let startedKey=false,chargeStart=0,heldSeconds=0,aim=.27,charge=0,aiming=0,resetHold=0;
@@ -149,7 +152,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   function applyEffect(e:ReturnType<typeof eco.trigger>){
     if(!e)return;
     if(e.warp){
-      physics.reset(e.warp.x,e.warp.y);
+      physics.reset(e.warp.x,e.warp.y);naraImpact.reset();
       Object.assign(previous,physics.player());
     }
     if(e.dx||e.dy||e.spin)physics.kick(e.dx,e.dy,e.spin);
@@ -219,7 +222,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   const aimKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight']);
   window.addEventListener('keydown',e=>{
     if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
-    if(replaying&&e.code==='Escape'){e.preventDefault();exitReplay();return}
+    if(replaying&&e.code==='Escape'){e.preventDefault();closeReplayFromInput();return}
     if(e.code==='Escape'&&!menuPaused&&!document.querySelector('dialog[open]')){
       e.preventDefault();shell.showTitle();return;
     }
@@ -337,7 +340,8 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   ui('reroll',()=>{if(eco.reroll()){foley.altar();set('altar-note','New offerings revealed.');paintAltar();focusAltar()}});
 
   function identityReset(feedback=true){
-    eco=new RunEconomy(seed,platforms);recorder.clear();replay=null;
+    eco=new RunEconomy(seed,platforms);recorder.clear();replay=null;illustrationReplayFrame=undefined;
+    naraImpact.reset();replayImpact.reset();
     won=false;started=false;elapsed=0;summitTime=0;ticks=0;acc=0;
     lastMilestone=0;stopTime=0;aim=.27;aimedFrom=-1;aimedX=0;aimedTo=-1;quickPower=defaultTapPower;steered=false;manualHintShown=false;collected.clear();lastGate=undefined;gateCooldown=0;lastStorm='';
     traceCount=0;traceAt=0;lastTrace=-1;
@@ -416,8 +420,12 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     ctx.fillText((eco.equipped.map(r=>r.name).join('  /  ')||'No relics equipped').slice(0,83),110,1145);
     art.toBlob(b=>{if(b)downloadBlob(b,'spitefall-'+seed+'.png')},'image/png');
   });
+  function replayEnd(){
+    const length=replay?.length??0;
+    return length/60+(illustrationReplayFrame?replayImpact.tail(illustrationReplayFrame,length,reduced()):0);
+  }
   function replayControls(){
-    const end=(replay?.length??0)/60;
+    const end=replayEnd();
     const progress=$<HTMLProgressElement>('replay-progress');
     if(progress)progress.value=end?elapsedReplay/end:0;
     const btn=$<HTMLButtonElement>('replay-play');
@@ -441,10 +449,15 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     replayControls();renderTime=0;scheduleFrame();$('replay-exit')?.focus();
   }
   ui('replay-open',viewReplay);
-  ui('replay-exit',()=>{exitReplay();$('replay-open')?.focus()});
+  function closeReplayFromInput(){
+    exitReplay();
+    visible('replay-open',!!replay?.length);
+    $('replay-open')?.focus();
+  }
+  ui('replay-exit',closeReplayFromInput);
   ui('replay-play',()=>{
     if(!replaying||!replay?.length||exporter?.state==='recording')return;
-    if(elapsedReplay>=replay.length/60)elapsedReplay=0;
+    if(elapsedReplay>=replayEnd())elapsedReplay=0;
     replayRunning=!replayRunning;replayControls();renderTime=0;scheduleFrame();
   });
   ui('save-clip',()=>{
@@ -564,6 +577,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
       else if(!weather.warning)lastStorm='';
       const p=physics.player();
       if(++ticks%2===0)recorder.push(p,charge);
+      naraImpact.observe(p,ticks*step,charge);
       const outcome=eco.tick(p,step,charge);
       applyEffect(outcome);
       if(p.impact>2.2){
@@ -575,7 +589,10 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
           showToast('+'+outcome.earned+' SPITE · '+outcome.drop.toFixed(0)+' M FALL',3.8,true);
           foley.bank();
         }else showToast('This altitude band is depleted.');
-        if(outcome.drop>=cfg.replay.minFallMetersForClipPrompt)replay=recorder.snapshot();
+        if(outcome.drop>=cfg.replay.minFallMetersForClipPrompt){
+          replay=recorder.snapshot();illustrationReplayFrame=replay.sample.bind(replay);
+          replayImpact.reset();
+        }
       }
       const platform=platforms[p.platformIndex??-1];
       const grab=eco.has('greed_magnet')?6:1;
@@ -617,7 +634,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     const p=physics.player();
     let pose:Pose=p;
     if(replaying&&replay?.length){
-      const end=replay.length/60;
+      const end=replayEnd();
       if(replayRunning)elapsedReplay=Math.min(end,elapsedReplay+(document.hidden?0:Math.min(.75,frameDt)));
       const clip=replay.sample(elapsedReplay*60);
       pose=clip;includeCharge=clip.charge;
@@ -640,8 +657,10 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     const ledge=!replaying&&p.grounded?platforms[p.platformIndex]:undefined;
     const edgeOffset=ledge?p.x-ledge.x:0;
     const supportEdge=ledge&&ledge.w>0?Math.sign(edgeOffset)*clamp((Math.abs(edgeOffset)/(ledge.w*.5)-.55)/.4,0,1):0;
-    const illustrationReplayFrame=replaying&&replay?.length?replay.sample.bind(replay):undefined;
-    renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,previewPower))*(mods.speed??1)*(previewPower>1?1.1:1),charge:includeCharge,aim:replaying?0:aim,replay:replaying,clock:replaying?elapsedReplay:ticks*step,supportEdge,illustrationReplayFrame,previewHint:idlePreview,preview:!replaying&&p.grounded&&(idlePreview||includeCharge>0)&&!mods.hideTrajectory,reduce:reduced(),quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
+    const reduce=reduced(), replayFrame=replaying&&replay?.length?illustrationReplayFrame:undefined;
+    const impactPose=replayFrame&&replay?replayImpact.sample(pose,elapsedReplay,includeCharge,reduce,replayFrame,replay.length):
+      naraImpact.sample(p,ticks*step,includeCharge,reduce);
+    renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,previewPower))*(mods.speed??1)*(previewPower>1?1.1:1),charge:includeCharge,aim:replaying?0:aim,replay:replaying,clock:replaying?elapsedReplay:ticks*step,supportEdge,illustrationReplayFrame:replayFrame,naraImpact:impactPose,previewHint:idlePreview,preview:!replaying&&p.grounded&&(idlePreview||includeCharge>0)&&!mods.hideTrajectory,reduce,quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
     foley.update(p.vy,charge,!canSim());
     paintCharge();
     const moving=canSim()||(replaying&&replayRunning);
@@ -696,7 +715,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   Object.defineProperty(window,'__spitefall',{value:report});
   if(import.meta.env.VITE_SPITEFALL_QA==='1')Object.defineProperty(window,'__spitefallQA',{value:{
     placeAt(x:number,y:number){
-      physics.reset(x,y);Object.assign(previous,physics.player());eco.resetFall(y);acc=0;started=true;
+      physics.reset(x,y);naraImpact.reset();Object.assign(previous,physics.player());eco.resetFall(y);acc=0;started=true;
     },
     advance(seconds:number){
       for(let i=0,n=Math.min(3600,Math.max(0,Math.round(seconds/step)));i<n&&canSim();i++)update(step);

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {createNaraMotion} from './nara-motion'
-import {createNaraIllustration} from './nara-illustration'
+import {createNaraIllustration,NARA_PRESENTATION_SCALE} from './nara-illustration'
 
 type Piece={geometry:T.BufferGeometry;x:number;y:number;z:number;tint:number;roll:number}
 type Point=[number,number]
@@ -120,6 +120,7 @@ export function createNaraRig(scene:T.Scene){
   const motion=createNaraMotion()
   const illustration=createNaraIllustration(scene)
   const root=joint(scene,'Nara')
+  root.scale.setScalar(NARA_PRESENTATION_SCALE)
   const pelvis=joint(root,'Pelvis')
   const torso=joint(pelvis,'Torso',0,.036,0)
   const head=joint(torso,'Neck',0,.327,.001)
@@ -388,7 +389,7 @@ export function createNaraRig(scene:T.Scene){
   const socketBadges=mounts.map((m,index)=>{
     const badge=new T.Mesh(m.geometry,m.material)
     badge.name='Illustrated Nara socket '+index
-    badge.scale.setScalar(index===0?.45:.58)
+    badge.scale.setScalar((index===0?.45:.58)*NARA_PRESENTATION_SCALE)
     badge.visible=false
     scene.add(badge)
     return badge
@@ -429,7 +430,9 @@ export function createNaraRig(scene:T.Scene){
       .32+(o.reduce?0:clamp(v.scarfRoot??wind,-.54,.63)))
     scarfMid.rotation.z=.19+(o.reduce?0:clamp(v.scarfMid??wind*.72,-.68,.71))
     scarfTip.rotation.z=.13+(o.reduce?0:clamp(v.scarfTip??wind*.47,-.66,.72))
-    root.position.set(p.x,p.y+.45,0)
+    const soleRise=.45*NARA_PRESENTATION_SCALE
+    root.position.set(p.x-(p.grounded?Math.sin(p.rot)*soleRise:0),
+      p.y+(p.grounded?Math.cos(p.rot)*soleRise:.45),0)
     root.rotation.z=p.rot
     pelvis.position.y=hipHeight+v.pelvisY
     pelvis.rotation.z=v.lean
@@ -463,11 +466,11 @@ export function createNaraRig(scene:T.Scene){
     pelvis.visible=!illustrated
     for(let i=0;i<socketBadges.length;i++){
       const badge=socketBadges[i],mount=mounts[i]
-      badge.visible=illustrated&&mount.visible
+      badge.visible=illustrated&&mount.visible&&illustration.state.phase!=='sprawl'
       if(!badge.visible)continue
       mount.getWorldPosition(badge.position)
       const side=illustration.state.face
-      badge.position.x=p.x+(badge.position.x-p.x+(i===0?-.093:0))*side
+      badge.position.x=p.x+(badge.position.x-p.x+(i===0?-.093*NARA_PRESENTATION_SCALE:0))*side
       badge.position.z=.123
       badge.quaternion.copy(root.quaternion)
       badge.material=mount.material

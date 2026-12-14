@@ -1,19 +1,22 @@
 import * as T from 'three'
 import {createNaraIllustrationMotion} from './nara-illustration-motion'
+import {selectIllustrationFrame,type NaraFrameTrack} from './nara-illustration-frames'
+import type {NaraImpactState} from './nara-impact'
 
 type Paint = ReturnType<typeof createNaraIllustrationMotion>['step']
 type Player = Parameters<Paint>[0]&{x:number;y:number;rot:number;grounded:boolean}
-type Options = Parameters<Paint>[1]&{supportEdge?:number}
+type Options = Parameters<Paint>[1]&{supportEdge?:number;naraImpact?:NaraImpactState|null}
 type RigPose = Parameters<Paint>[3]
 type Pose = ReturnType<Paint>['pose']
 
-const cellW=256,cellH=320,columns=4,rows=2
+const cellW=168,cellH=196,columns=8,rows=6
 const imageW=cellW*columns,imageH=cellH*rows
-const artUnit=.00468
-const soleX=128,soleY=286
+export const NARA_PRESENTATION_SCALE=1.28
+const artUnit=(.00659*8/7)*NARA_PRESENTATION_SCALE
+const soleX=84,soleY=176
 const physicalPivot=.45
-const cells:Record<Pose,number>={idle:0,load:1,launch:2,rise:3,apex:4,fall:5,land:6,recover:7}
-const airPivotY=soleY-physicalPivot/artUnit
+const baseColumns={idle:0,load:3,launch:3,rise:2,apex:2,fall:5,land:2,recover:1,sprawl:3}
+const airPivotY=113
 const clamp=T.MathUtils.clamp
 let cachedImage:Promise<HTMLImageElement|null>|undefined
 
@@ -68,7 +71,7 @@ export function createNaraIllustration(scene:T.Scene){
 
   let atlas:T.Texture|undefined
   let requested=false,dead=false,frame=-1,shownFace:1|-1=1
-  const state={active:false,pose:'idle' as Pose,face:1 as -1|1,frame:-1,grounded:false}
+  const state={active:false,pose:'idle' as Pose,phase:'idle' as NaraFrameTrack,face:1 as -1|1,frame:-1,grounded:false}
   function mount(image:HTMLImageElement|null){
     if(!image||dead)return
     const map=new T.Texture(image)
@@ -87,7 +90,10 @@ export function createNaraIllustration(scene:T.Scene){
   function render(p:Player,o:Options,dt:number,v:RigPose){
     const s=playerMotion.step(p,o,dt,v)
     state.pose=s.pose
-    state.face=s.face
+    const pose=selectIllustrationFrame({pose:s.pose,clock:o.clock??0,age:s.phaseAge,charge:o.charge,vy:p.vy,reduce:o.reduce,impact:o.naraImpact,baseColumns})
+    const face=o.naraImpact?.facing??s.face
+    state.phase=pose.track
+    state.face=face
     state.grounded=p.grounded
     if(!requested){
       requested=true
@@ -95,26 +101,27 @@ export function createNaraIllustration(scene:T.Scene){
     }
     if(!atlas||dead)return false
 
-    const index=cells[s.pose]??0
-    if(frame!==index||shownFace!==s.face){
+    const index=pose.index
+    if(frame!==index||shownFace!==face){
       const x=(index%columns)*cellW,y=Math.floor(index/columns)*cellH
       const u=(cellW-1)/imageW
-      atlas.repeat.set(u*s.face,(cellH-1)/imageH)
-      atlas.offset.set((x+(s.face>0?.5:cellW-.5))/imageW,1-(y+cellH-.5)/imageH)
+      atlas.repeat.set(u*face,(cellH-1)/imageH)
+      atlas.offset.set((x+(face>0?.5:cellW-.5))/imageW,1-(y+cellH-.5)/imageH)
       frame=index
-      shownFace=s.face
+      shownFace=face
     }
     const scale=clamp(s.scale,.965,1.04)*artUnit
-    const onGround=p.grounded
+    const onGround=p.grounded||Boolean(o.naraImpact)
+    const y=o.naraImpact?.anchorY??p.y
     art.center.set((shownFace>0?soleX:cellW-soleX)/cellW,1-(onGround?soleY:airPivotY)/cellH)
-    art.position.set(p.x,p.y+(onGround?.002:physicalPivot+clamp(s.offsetY,-.035,.035)),.022)
+    art.position.set(p.x,y+(onGround?.002:physicalPivot+clamp(s.offsetY,-.035,.035)),.022)
     art.scale.set(cellW*scale,cellH*scale,1)
-    mat.rotation=p.rot+(onGround?0:clamp(s.tilt,-.09,.09))
+    mat.rotation=o.naraImpact?0:p.rot+(onGround?0:clamp(s.tilt,-.09,.09))
     art.visible=true
     const edge=o.replay?0:clamp(o.supportEdge??0,-1,1)
     shadow.visible=onGround
-    shadow.position.set(p.x-edge*.067,p.y+.014,.02)
-    shadow.scale.set(.86-Math.abs(edge)*.24,.43,1)
+    shadow.position.set(p.x-edge*.067,y+.014,.02)
+    shadow.scale.set((.86-Math.abs(edge)*.24)*NARA_PRESENTATION_SCALE,.43*NARA_PRESENTATION_SCALE,1)
     shadowMat.uniforms.shade.value=.26-Math.abs(edge)*.075
     state.active=true
     state.frame=index

@@ -81,3 +81,11 @@ The bright Skyward world is unchanged. This pass addresses the blocky character 
 A separate pose selector listens to the actual movement and contact. It distinguishes ready, preload, push, rise, apex, brace, land and recover. It keeps the contact pose through tiny solver hops; on a genuine rebound it reads the new flight. Each pose uses one illustration rather than fading two incompatible boot outlines together. Small pose orientation and position follow the live course. The 3D rig still advances and drives the equipped socket markers; the visual change does not replace the physics body. Replay reads existing recorded samples by absolute time, and Reduced Motion preserves required cues with simpler posing.
 
 The illustration retains its incoming direction through contact, rather than flipping when the next automatic aim appears. A turn can occur during recovery. The landing check includes the solver’s brief rebound and real bounce-pad impacts at different render cadences.
+
+## 0.9: Larger Nara and expanded character motion
+
+Nara's visible size is 28% larger, with the same foot contact, camera, aim guide, and collision body. The 3D fallback scales around its support point too. One post-Start WebP (1,344 by 1,176, 354,306 bytes) packs 48 registered drawings: eight prior key poses, 32 new regular drawings, and eight for hard impact and getting up. The nine idle drawings include a planted breathing cycle, a glance, and a blink. Reduce Motion keeps one drawing per cue.
+
+The six original animation source sheets were generated against Nara's existing original cutouts: planted breathing/glance/blink; progressive charge and leg drive; ascent and tuck; descent, brace, and contact; forward sprawl and kneeling recovery; asymmetric falling and post-impact settle. Prompts preserve the teal goggles and waistcoat, short bob, scarf, work pants, and spring boots, with consistent canvas, three-quarter facing and actual alpha.
+
+A descent of at least 12 m with qualifying contact can trigger a presentation-only sprawl. A short airborne rebound must finish before the prone drawings play on the surface. A new jump cancels the flourish immediately; controls and rewards do not wait on the animation. A replay can show the finishing motion on its last grounded frame without changing the recorded samples or replay format.

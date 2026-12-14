@@ -3,7 +3,7 @@ import type {NaraMotionOptions,NaraMotionPose,NaraRigPose} from './nara-motion'
 export type NaraIllustrationPose='idle'|'load'|'launch'|'rise'|'apex'|'fall'|'land'|'recover'
 export type NaraIllustrationState={
   pose:NaraIllustrationPose;face:-1|1;
-  scale:number;tilt:number;offsetY:number;
+  scale:number;tilt:number;offsetY:number;phaseAge?:number;
 }
 
 type Player=Readonly<Pick<NaraMotionPose,'grounded'|'impact'|'surface'|'vx'|'vy'>>
@@ -23,13 +23,13 @@ const airContact=(p:Player,before:Player,live:boolean)=>!p.grounded&&!before.gro
   clean(p.vy)>Math.max(-1.4,clean(before.vy)+2.0)&&
   (clean(p.impact)>=2.1||(live&&(p.surface==='bounce_pad'||(p.surface!=='air'&&clean(p.vy)<2.25))))
 
-function state(p:Player,v:Readonly<Rig>,pose:NaraIllustrationPose,face:-1|1,reduce:boolean):NaraIllustrationState{
-  if(reduce||p.grounded||pose==='land')return {pose,face,scale:1,tilt:0,offsetY:0}
+function state(p:Player,v:Readonly<Rig>,pose:NaraIllustrationPose,face:-1|1,reduce:boolean,phaseAge?:number):NaraIllustrationState{
+  if(reduce||p.grounded||pose==='land')return {pose,face,scale:1,tilt:0,offsetY:0,phaseAge}
   const tilt=clamp(clean(v.torsoTilt)*.22+clean(v.headTilt)*.14+clean(v.harnessSwing)*.075,-.085,.085)
   const soles=clamp(Math.min(clean(v.footLY),clean(v.footRY))+.45,0,.29)
   const offsetY=clamp((clean(v.pelvisY)-.035)*.13+soles*.061,-.018,.031)
   const scale=clamp(1+clean(v.pelvisY)*.065,.991,1.013)
-  return {pose,face,scale,tilt,offsetY}
+  return {pose,face,scale,tilt,offsetY,phaseAge}
 }
 
 function select(p:Player,charge:number,liftAge:number,contactAge:number,charging:boolean,reduce:boolean,last?:NaraIllustrationPose):NaraIllustrationPose{
@@ -46,6 +46,22 @@ function select(p:Player,charge:number,liftAge:number,contactAge:number,charging
   return flight(vy,last)
 }
 
+function directAge(pose:NaraIllustrationPose,liftAge:number,contactAge:number){
+  const age=pose==='launch'?liftAge:pose==='land'?contactAge:pose==='recover'?contactAge-landHold:Infinity
+  return Number.isFinite(age)?Math.max(0,age):undefined
+}
+function clipAge(pose:NaraIllustrationPose,clock:number,index:number,frameAt:NaraIllustrationOptions['illustrationReplayFrame']){
+  if(!frameAt||(pose!=='load'&&pose!=='fall'))return undefined
+  const window=pose==='load'?12:26
+  const begin=Math.max(0,index-window)
+  for(let i=index;i>begin;i--){
+    const before=frameAt(i-1)
+    const match=pose==='load'?before.grounded&&before.charge>=.062:!before.grounded&&before.vy< -1.85
+    if(!match)return Math.max(0,clock-i/60)
+  }
+  if(begin===0||pose==='load')return Math.max(0,clock-begin/60)
+  return undefined
+}
 function replayState(p:Player,o:NaraIllustrationOptions,v:Readonly<Rig>):NaraIllustrationState{
   const clock=Math.max(0,clean(o.clock??0)),index=Math.min(Number.MAX_SAFE_INTEGER,Math.floor(clock*60)),charge=clean(o.charge)
   const frameAt=o.illustrationReplayFrame
@@ -79,16 +95,16 @@ function replayState(p:Player,o:NaraIllustrationOptions,v:Readonly<Rig>):NaraIll
       if(!incoming.grounded&&incoming.vy<-.65&&Math.abs(incoming.vx)>=.29){face=side(incoming.vx);break}
     }
   }
-  return state(p,v,pose,face,o.reduce)
+  return state(p,v,pose,face,o.reduce,directAge(pose,liftAge,contactAge)??clipAge(pose,clock,index,frameAt))
 }
 
 export function createNaraIllustrationMotion(){
   let primed=false,previous={grounded:true,vx:0,vy:0,impact:0,surface:'air'}
   let at=0,lastClock:number|undefined,airAt=-Infinity,liftAt=-Infinity,contactAt=-Infinity
-  let target:NaraIllustrationPose='idle',face:-1|1=1
+  let target:NaraIllustrationPose='idle',face:-1|1=1,phaseAt=0
   function reset(){
     primed=false;lastClock=undefined;at=0;airAt=liftAt=contactAt=-Infinity
-    target='idle';face=1
+    target='idle';face=1;phaseAt=0
   }
   function step(p:Player,o:NaraIllustrationOptions,dt:number,v:Readonly<Rig>):NaraIllustrationState{
     if(o.replay)return replayState(p,o,v)
@@ -111,14 +127,16 @@ export function createNaraIllustrationMotion(){
       contactAt=at
       liftAt=-Infinity
     }
-    target=select(p,clean(o.charge),at-liftAt,at-contactAt,target==='load',o.reduce,target)
+    const next=select(p,clean(o.charge),at-liftAt,at-contactAt,target==='load',o.reduce,target)
+    if(!primed||next!==target)phaseAt=at
+    target=next
     if(target!=='land'){
       if(p.grounded&&Math.abs(aim)>.13)face=side(aim)
       else if(Math.abs(vx)>(p.grounded?.75:.50))face=side(vx)
     }
     previous.grounded=p.grounded;previous.vx=vx;previous.vy=vy;previous.impact=clean(p.impact);previous.surface=p.surface
     primed=true
-    return state(p,v,target,face,o.reduce)
+    return state(p,v,target,face,o.reduce,directAge(target,at-liftAt,at-contactAt)??Math.max(0,at-phaseAt))
   }
   return {step,reset}
 }

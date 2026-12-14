@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Platform} from './tower'
 import {createNaraRig} from './nara-rig'
 import type {NaraIllustrationOptions} from './nara-illustration-motion'
+import type {NaraImpactState} from './nara-impact'
 
 type Player = {
   x: number
@@ -32,6 +33,7 @@ type Options = {
   previewHint?: boolean
   replay?: boolean
   illustrationReplayFrame?: NaraIllustrationOptions['illustrationReplayFrame']
+  naraImpact?: NaraImpactState | null
   clock?: number
   supportEdge?: number
   gravity?: number
@@ -1152,7 +1154,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   function stats() {
     const avatar=nara.illustration.state
     return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,shadows:renderer.shadowMap.enabled,
-      avatar:avatar.active?'illustrated':'rig',pose:avatar.pose,face:avatar.face}
+      avatar:avatar.active?'illustrated':'rig',pose:avatar.pose,face:avatar.face,frame:avatar.frame,phase:avatar.phase}
   }
   function dispose() {
     disposed=true
