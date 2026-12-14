@@ -1,5 +1,6 @@
 import './cover.css';
 import './panels.css';
+import {createLaunchGuide} from './launch-guide';
 import {relicIcon} from './relicArt';
 import {createFoley} from './foley';
 import {FallRecorder, FallClip, capture, downloadBlob, type Pose} from './replay';
@@ -46,7 +47,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   let won=false,started=false,elapsed=0,stopTime=0,summitTime=0,ticks=0,acc=0;
   let startedKey=false,chargeStart=0,heldSeconds=0,aim=.27,charge=0,aiming=0,resetHold=0;
   let drag:{id:number,x:number,y:number}|null=null;
-  let lastMilestone=0,toastUntil=0,receiptUntil=0,statsTick=0,lastGate: string|undefined, gateCooldown=0,lastStorm='';
+  let lastMilestone=0,receiptUntil=0,statsTick=0,lastGate: string|undefined, gateCooldown=0,lastStorm='';
   const collected=new Set<string>();
   let shards=platforms.filter(p=>p.shard);
   const trace=new Float32Array(1800);
@@ -55,12 +56,26 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   let best=bestFor(seed);
   const previous={...physics.player()};
   let renderTime=0;
-  const mode=()=>menuPaused?'menu':replaying?'replay':won?'summit':document.querySelector('dialog[open]')?'paused':'playing';
+  const launchGuide=createLaunchGuide($('hud'),$('hint'));
+  const dialogs=[...document.querySelectorAll<HTMLDialogElement>('dialog')];
+  const dialogOpen=()=>dialogs.some(d=>d.open);
+  function scheduleFrame(){
+    if(!raf&&!menuPaused&&!document.hidden)raf=requestAnimationFrame(frame);
+  }
+  function stopFrames(){
+    if(raf){cancelAnimationFrame(raf);raf=0}
+    renderTime=0;
+    foley.update(0,0,true);
+  }
+  const mode=()=>menuPaused?'menu':replaying?'replay':won?'summit':dialogOpen()?'paused':'playing';
+  let toastTimer=0;
   const showToast=(line:string,seconds=2.8,receipt=false)=>{
     const now=performance.now();
     if(!receipt&&now<receiptUntil)return false;
-    set('toast',line);visible('toast',true);toastUntil=now+seconds*1000;
+    set('toast',line);visible('toast',true);
     if(receipt)receiptUntil=now+1800;
+    clearTimeout(toastTimer);
+    toastTimer=window.setTimeout(()=>visible('toast',false),seconds*1000);
     return true;
   };
   function resetInput(){
@@ -76,20 +91,31 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     for(const old of document.querySelectorAll<HTMLDialogElement>('dialog[open]'))old.close();
     resetInput();el.showModal();
   }
-  document.querySelectorAll<HTMLDialogElement>('dialog').forEach(d=>{
-    d.addEventListener('cancel',resetInput);
+  let wasDialog=false;
+  const dialogObserver=new MutationObserver(()=>{
+    const open=dialogOpen();
+    if(open===wasDialog)return;
+    wasDialog=open;
+    if(open)stopFrames();
+    else renderTime=0;
+    scheduleFrame();
   });
-  function canPlay(){return !menuPaused&&!resetting&&!won&&!replaying&&!document.querySelector('dialog[open]')&&!document.hidden}
+  dialogs.forEach(d=>{
+    d.addEventListener('cancel',resetInput);
+    dialogObserver.observe(d,{attributes:true,attributeFilter:['open']});
+  });
+  function canPlay(){return !menuPaused&&!resetting&&!won&&!replaying&&!dialogOpen()&&!document.hidden}
   function launch(){
     if(!canPlay()||charge<=0)return;
     const p=physics.player();
     const mods=eco.mods(p.surface,charge);
     const useCharge=Math.max(charge,mods.minCharge??ctrl.minChargeRatio,mods.freeCharge?1:0);
+    const fromCamp=platforms[p.platformIndex]?.id==='camp';
     if(physics.launch(aim+mods.wobble,useCharge,{...mods,ceiling:eco.canCeilingLaunch})){
       started=true;
       eco.launched(useCharge,useCharge>1);
       foley.launch(Math.min(useCharge,1));
-      visible('hint',false);
+      launchGuide.launched(fromCamp,useCharge);
     }
   }
   function applyEffect(e:ReturnType<typeof eco.trigger>){
@@ -130,6 +156,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   }
   canvas.addEventListener('pointerdown',event=>{
     if(!canPlay()||drag||startedKey||!(physics.player().canLaunch||eco.canCeilingLaunch)||event.button!==0)return;
+    launchGuide.input(event.pointerType==='touch'?'touch':'pointer');
     event.preventDefault();foley.unlock();canvas.focus({preventScroll:true});
     drag={id:event.pointerId,x:event.clientX,y:event.clientY};charge=0;
     canvas.setPointerCapture(event.pointerId);
@@ -146,7 +173,12 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{if(e.button===2){e.preventDefault();active()}});
   window.addEventListener('blur',resetInput);
-  document.addEventListener('visibilitychange',resetInput);
+  document.addEventListener('visibilitychange',()=>{
+    resetInput();
+    if(document.hidden)stopFrames();
+    else scheduleFrame();
+  });
+  window.addEventListener('resize',scheduleFrame);
   window.addEventListener('pointerdown',foley.unlock,{once:true});
   window.addEventListener('keydown',foley.unlock,{once:true});
   const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&t.matches('button,input,select,textarea,a,summary,[contenteditable]');
@@ -161,6 +193,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     if(e.code==='Tab'&&!e.shiftKey&&physics.player().safe){
       e.preventDefault();openAltar();return;
     }
+    if(aimKeys.has(e.code)||e.code==='Space')launchGuide.input('keyboard');
     if(aimKeys.has(e.code)||['Space','KeyE','ShiftLeft','KeyR'].includes(e.code))e.preventDefault();
     keys.add(e.code);
     if(e.repeat)return;
@@ -176,7 +209,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   function hold(id:string,start:()=>void,end:()=>void,cancel:()=>void=end){
     const e=$(id);if(!e)return;
     let pointer=-1;
-    e.addEventListener('pointerdown',ev=>{if(ev.button!==0||pointer>=0)return;ev.preventDefault();pointer=ev.pointerId;e.setPointerCapture(pointer);start()});
+    e.addEventListener('pointerdown',ev=>{if(ev.button!==0||pointer>=0)return;ev.preventDefault();pointer=ev.pointerId;launchGuide.input('touch');e.setPointerCapture(pointer);start()});
     e.addEventListener('pointerup',ev=>{if(ev.pointerId!==pointer)return;pointer=-1;end()});
     for(const name of ['pointercancel','lostpointercapture'])e.addEventListener(name,ev=>{
       if((ev as PointerEvent).pointerId===pointer){pointer=-1;cancel()}
@@ -251,8 +284,8 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     won=false;started=false;elapsed=0;summitTime=0;ticks=0;acc=0;
     lastMilestone=0;stopTime=0;aim=.27;collected.clear();lastGate=undefined;gateCooldown=0;lastStorm='';
     traceCount=0;traceAt=0;lastTrace=-1;
-    Object.assign(previous,physics.player());visible('hint',true);buildSockets();hud(physics.player());
-    toastUntil=0;receiptUntil=0;visible('toast',false);
+    launchGuide.reset();Object.assign(previous,physics.player());buildSockets();hud(physics.player());
+    clearTimeout(toastTimer);receiptUntil=0;visible('toast',false);
     if(feedback){showToast('Back at Base Camp. No Spite awarded.');canvas.focus({preventScroll:true})}
   }
   function reportPanel(){
@@ -343,18 +376,19 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     if(exporter?.state==='recording')exporter.stop();
     exporter=null;replaying=false;replayRunning=false;elapsedReplay=0;visible('replay',false);
     const b=$<HTMLButtonElement>('save-clip');if(b){b.disabled=false;b.textContent='Save WebM'}
+    renderTime=0;scheduleFrame();
   }
   function viewReplay(){
     if(!replay?.length||!canPlay())return;
     resetInput();elapsedReplay=0;replaying=true;replayRunning=true;visible('replay',true);
-    replayControls();$('replay-exit')?.focus();
+    replayControls();renderTime=0;scheduleFrame();$('replay-exit')?.focus();
   }
   ui('replay-open',viewReplay);
   ui('replay-exit',()=>{exitReplay();$('replay-open')?.focus()});
   ui('replay-play',()=>{
     if(!replaying||!replay?.length||exporter?.state==='recording')return;
     if(elapsedReplay>=replay.length/60)elapsedReplay=0;
-    replayRunning=!replayRunning;replayControls();
+    replayRunning=!replayRunning;replayControls();renderTime=0;scheduleFrame();
   });
   ui('save-clip',()=>{
     if(!replaying||exporter?.state==='recording')return;
@@ -369,7 +403,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     if(!exporter){if(b)b.textContent='WebM unavailable';return}
     elapsedReplay=0;replayRunning=true;
     if(b){b.disabled=true;b.textContent='Recording…'}
-    replayControls();
+    replayControls();renderTime=0;scheduleFrame();
   });
 
   function hud(p:ReturnType<typeof physics.player>){
@@ -403,6 +437,8 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     const jump=$<HTMLButtonElement>('touch-charge');
     if(jump)jump.disabled=!(startedKey||p.canLaunch||eco.canCeilingLaunch);
     const hud=$('hud');
+    const support=platforms[p.platformIndex];
+    launchGuide.update(support?.id==='camp'?'camp':support&&support.y>1?'ledge':'air',p.grounded&&p.canLaunch,p.settled);
     const falling=!p.grounded&&p.vy< -4&&eco.drop>=4;
     const flight=p.canLaunch?'ready':falling?'falling':p.grounded?'settling':'airborne';
     if(hud.dataset.flight!==flight)hud.dataset.flight=flight;
@@ -499,14 +535,14 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     void createPhysics(platforms).then(next=>{
       physics.dispose();physics=next;identityReset(!menuPaused);
       if(menuPaused)shell.showTitle('Back at Base Camp. Your best altitude stays.');
-    }).catch(()=>showToast('Could not reset. Your run is still here.',4)).finally(()=>{resetting=false});
+    }).catch(()=>showToast('Could not reset. Your run is still here.',4)).finally(()=>{resetting=false;renderTime=0;scheduleFrame()});
   }
   ui('reset',()=>showDialog('reset-dialog'));
   ui('restart',()=>{if(won)doReset();else showDialog('reset-dialog')});
   ui('confirm-reset',doReset);
   function frame(now:number){
     raf=0;
-    if(menuPaused)return;
+    if(menuPaused||document.hidden)return;
     const frameDt=Math.max(0,(now-(renderTime||now))/1000);
     const dt=Math.min(cfg.simulation.maxFrameDt,frameDt);
     renderTime=now;
@@ -535,9 +571,10 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
     renderer.render(pose,{hidden:physics.hidden,breaking:physics.breaking,collected,gate:closeGate?gatePosition(closeGate,ticks*step):undefined,tilt:mods.tilt,gravity:24*weather.gravity*(mods.gravity??1),previewSpeed:(5.5+12*Math.min(1,includeCharge))*(mods.speed??1)*(includeCharge>1?1.1:1),charge:includeCharge,aim,preview:!replaying&&p.grounded&&includeCharge>0&&!mods.hideTrajectory,reduce:reduced(),quality:prefs.quality,relics:Array.from(slots,s=>eco.equipped.find(r=>eco.getSlot(r.id)===s)?.id??null),dt});
     foley.update(p.vy,charge,!canSim());
     paintCharge();
-    if(now>statsTick){hud(p);statsTick=now+100}
-    if(toastUntil&&now>=toastUntil){visible('toast',false);toastUntil=0}
-    raf=requestAnimationFrame(frame);
+    const moving=canSim()||(replaying&&replayRunning);
+    if(now>statsTick||!moving){hud(p);statsTick=now+100}
+    if(moving)scheduleFrame();
+    else renderTime=0;
   }
 
   function seedHud(){
@@ -549,14 +586,13 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
   function pause(){
     if(replaying)exitReplay();
     menuPaused=true;resetInput();
-    if(raf){cancelAnimationFrame(raf);raf=0}
-    renderTime=0;foley.update(0,0,true);
+    stopFrames();
     if(eco.peak>best){best=eco.peak;updateBest(seed,best)}
   }
   function resume(){
     menuPaused=false;
     resetInput();renderTime=0;statsTick=0;
-    if(!raf)raf=requestAnimationFrame(frame);
+    scheduleFrame();
     if(won)summary();
   }
   async function replace(next:RunSeed){
@@ -594,7 +630,7 @@ async function boot(target:RunSeed,shell:ShellPort):Promise<LiveRun>{
       hud(physics.player());
     }
   }});
-  return {pause,resume,replace,clearInput:resetInput,syncPrefs(){foley.setMuted(prefs.mute)},
+  return {pause,resume,replace,clearInput:resetInput,syncPrefs(){foley.setMuted(prefs.mute);scheduleFrame()},
     snapshot(){return {altitude:physics.player().y,peak:eco.peak,seed,elapsed,won}}};
 }
 mountShell(boot);

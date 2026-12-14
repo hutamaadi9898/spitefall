@@ -74,15 +74,29 @@
     </button>
   </div>
 
-  <div id="hint">
-    <svg class="hud-piston" viewBox="0 0 36 36" aria-hidden="true" fill="none">
-      <path d="M8 29 18 19m-7 9-1 4-3 1-4-4 1-3 4-1m7-4-3-3 9-9 7 7-9 9-4-4Zm11-10 3-3m-6 0 3-3m3 9 3-3M6 22l-3-4m8-5-4-4M19 6l-4-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="bevel"/>
+  <div id="hint" role="group" aria-label="First jump guide">
+    <svg class="guide-gesture" viewBox="0 0 34 36" aria-hidden="true" fill="none">
+      <circle cx="22" cy="6" r="3.2" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M20.8 13 15 29m-5-9 5 9 9-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    <div>
-      <strong class="back-tip">Pull down-left to aim right</strong>
-      <strong class="forward-tip">Drag up-right to aim right</strong>
-      <span class="mouse-tip">Release to fire the pistons, or aim with <kbd>A</kbd> <kbd>D</kbd> and hold <kbd>Space</kbd>.</span>
-      <span class="finger-tip">Release to launch, or hold <b>Jump</b>.</span>
+    <svg class="guide-charge-icon" viewBox="0 0 34 36" aria-hidden="true" fill="none">
+      <path d="M17 5v7m-7 0h14m-11 5h8l-8 5h8l-4 5v4m-8 0h16" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="round"/>
+    </svg>
+    <div class="guide-copy" data-guide-input="pointer">
+      <strong class="guide-direction-back guide-learn">Pull down, slightly left</strong>
+      <strong class="guide-direction-forward guide-learn">Drag up, slightly right</strong>
+      <strong class="guide-short">Pull farther to charge up</strong>
+      <span class="guide-details">Release at full charge. <span class="guide-key-alt">Keyboard: hold <kbd>Space</kbd>.</span></span>
+    </div>
+    <div class="guide-copy" data-guide-input="keyboard">
+      <strong class="guide-learn">Hold <kbd>Space</kbd> to charge</strong>
+      <strong class="guide-short">Hold <kbd>Space</kbd> longer</strong>
+      <span class="guide-details">Aim with <kbd>←</kbd> <kbd>→</kbd>. Release at full charge.</span>
+    </div>
+    <div class="guide-copy" data-guide-input="touch">
+      <strong class="guide-learn">Hold Jump to charge</strong>
+      <strong class="guide-short">Hold Jump longer</strong>
+      <span class="guide-details">Aim with the arrows. Release at full charge.</span>
     </div>
   </div>
 

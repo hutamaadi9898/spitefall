@@ -122,19 +122,31 @@ function surfaceMap(kind: string) {
 }
 
 function skyMap() {
-  const c = painter(512,512)
-  const g = c.createLinearGradient(0,0,0,512)
-  g.addColorStop(0,'#a6abbd')
-  g.addColorStop(0.33,'#fff7dd')
-  g.addColorStop(0.68,'#b79888')
-  g.addColorStop(1,'#443638')
+  const c=painter(512,512)
+  const g=c.createLinearGradient(0,0,0,512)
+  g.addColorStop(0,'#586577')
+  g.addColorStop(.25,'#adb4bb')
+  g.addColorStop(.47,'#fff1de')
+  g.addColorStop(.74,'#bba8a4')
+  g.addColorStop(1,'#6b5e68')
   c.fillStyle=g
   c.fillRect(0,0,512,512)
-  for (let i=0;i<43;i++) {
-    const x=(i*137)%512, y=90+(i*51)%210
-    c.fillStyle='#11131d20'
-    c.fillRect(x,y,14+(i*29)%63,512-y)
-    c.fillRect(x+6,y-48,2,49)
+  for(let tier=0;tier<3;tier++){
+    c.fillStyle=['#5c657221','#28344433','#24293543'][tier]
+    for(let i=0;i<16;i++){
+      const x=(i*227+tier*55)%541-26
+      const y=143+tier*57+(i*137+tier*21)%216
+      const w=9+(i*21)%32+tier*5
+      c.beginPath()
+      c.moveTo(x,512)
+      c.lineTo(x,y+28)
+      c.lineTo(x+w*.31,y+17)
+      c.lineTo(x+w*.52,y)
+      c.lineTo(x+w*.74,y+16)
+      c.lineTo(x+w,y+20)
+      c.lineTo(x+w,512)
+      c.fill()
+    }
   }
   return canvasMap(c)
 }
@@ -194,7 +206,9 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     sun:new T.Color(b.sunHex).lerp(new T.Color(0xffffff),.34),
     sky:new T.Color(b.ambientSkyHex).lerp(new T.Color(0xffffff),.60),
     ground:new T.Color(b.ambientGroundHex).lerp(new T.Color(0xb29074),.36),
-    opening:new T.Color([0xffc27a,0x8becff,0xffca53,0xc3e7ff][i]),
+    opening:new T.Color([0xe9a363,0x8bbdcc,0xd89a78,0xb7d8eb][i]),
+    rays:[.25,.13,.16,.10][i],
+    bloom:[.22,.115,.16,.10][i],
     haze:b.fogDensity*.86
   }))
   const box=new T.BoxGeometry(1,1,1)
@@ -223,8 +237,17 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   }
   function flush(b:T.InstancedMesh) {
     b.visible=b.count>0
-    b.instanceMatrix.needsUpdate=true
-    if(b.instanceColor)b.instanceColor.needsUpdate=true
+    if(!b.visible)return
+    const matrix=b.instanceMatrix
+    matrix.clearUpdateRanges()
+    matrix.addUpdateRange(0,b.count*matrix.itemSize)
+    matrix.needsUpdate=true
+    const color=b.instanceColor
+    if(color){
+      color.clearUpdateRanges()
+      color.addUpdateRange(0,b.count*color.itemSize)
+      color.needsUpdate=true
+    }
   }
   const depth=batch(new T.MeshLambertMaterial(),680)
   const holes=batch(new T.MeshBasicMaterial({color:0x9b8973}),196)
@@ -250,7 +273,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     return m
   }
   const hint=plaque('DRAG TO LAUNCH',0,-1.15,1.37,5.45,.94,true)
-  for(let i=1;i<=10;i++)plaque(i*50+'M',i%2?6.4:-6.4,i*50+1,-6.08,7.4,.56)
+  for(let i=1;i<=10;i++)plaque(i*50+'M',i%2?8.7:-8.7,i*50+1,-9.05,5.35,.45)
   const base=platforms.find(p=>Math.abs(p.y)<.5)
   const baseX=base?.x??0
   const baseY=base?.y??0
@@ -259,25 +282,54 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   const vent=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff952d,transparent:true,opacity:.26,blending:T.AdditiveBlending,depthWrite:false}))
   vent.scale.set(25,14,1)
   scene.add(vent)
+  const region=(y:number)=>clamp(Math.floor(y/125),0,3)
   function industry(row:number) {
     depth.count=holes.count=0
-    for(let col=-4;col<=4;col++) {
-      const x=col*7
-      const front=(col%2===0?-20:-13)
-      part(depth,x,row*15,front,4.9,154,5,0x4b4444)
-      part(depth,x-1.35,row*15,front+2.75,.25,154,.55,0x23292f)
-      part(depth,x+1.5,row*15,front+2.75,.16,154,.5,0x25252a)
-      part(depth,x+2.3,row*15,front+2.55,.07,154,.1,0xd3a66d)
-      for(let i=row-4;i<=row+4;i++) {
-        const y=i*15
-        part(depth,x,y,front+3,5.2,.36,.5,0x474341)
-        part(depth,x,y-.55,front+3,5.2,.15,.5,0x373638)
-        part(depth,x,y+7.2,front+2.6,3.6,8.2,.2,0x242329)
-        part(depth,x,y+7.2,front+2.8,.24,8.2,.31,0x615047)
-        part(holes,x-1,y+10.8,front+2.9,1.3,.11,.14,0xe39651)
-        part(holes,x+1,y+10.8,front+2.9,1.3,.11,.14,0xe39651)
-        part(depth,x+3.45,y+7.5,front+.4,.44,16.6,.9,0x423b39,i%2?.436:-.436)
+    for(let i=row-4;i<=row+4;i++){
+      const y=i*15, zone=region(y)
+      if(zone===0){
+        part(depth,-.16,y+7.5,-19.35,2.35,15.05,2.4,0x4c3938)
+        part(depth,-.53,y+7.5,-18.05,.31,15.04,.21,0x674840)
       }
+      for(const side of [-1,1]){
+        if(zone===0){
+          for(let j=0;j<3;j++){
+            const x=side*(2.8+j*8.3)
+            const z=-16-j*5
+            part(depth,x,y+7.5,z,3.7+j*.43,15.04,2.4,0x413638)
+            part(depth,x+side*1.1,y+7.5,z+1.29,.27,15.04,.35,0x281f25)
+            part(depth,x-side*1.54,y+7.5,z+1.25,.085,14.98,.14,0x9f724a)
+            part(depth,x-side*2.9,y+7.5,z-.2,.45,16.2,.44,0x45413d,side*(i%2?.32:-.32))
+          }
+          part(depth,side*11.2,y+2,-18,7.25,2.75,1.1,0x45352e)
+          part(holes,side*11.2,y+2.22,-17.4,5.62,.11,.08,0xaa653c)
+        }else if(zone===1){
+          for(let j=0;j<3;j++){
+            const x=side*(6.8+j*4.9)
+            const z=-16-j*4.5
+            part(depth,x,y+7.5,z,4.16,15.04,2.9,[0x30434d,0x3b5664,0x2e3f4d][j],side*(j%2?.105:-.055))
+            part(depth,x+side*.85,y+7.5,z+1.5,.16,14.2,.27,0x597685,side*(j%2?.105:-.055))
+          }
+          part(depth,side*10.2,y+3.4,-16,7.5,1.35,.68,0x3b505d,.18*side)
+        }else if(zone===2){
+          for(let j=0;j<3;j++){
+            const x=side*(5.3+j*5.1)
+            const z=-20-j*5.2
+            part(depth,x,y+7.5,z,3.3,15.02,1.6,[0x4c414c,0x62515b,0x54444e][j],j===1?.12*side:0)
+            part(depth,x+side*1.5,y+7.5,z+1,.15,15.04,.28,0x78625f,j===1?.12*side:0)
+            part(depth,x-side*1.2,y+7.5,z+1.1,.12,13.4,.16,0x342933,j===1?.12*side:0)
+          }
+          part(depth,side*4.8,y+3.7,-20,5.1,.27,.25,0x705959,.3*side)
+        }
+      }
+    }
+    if(row>=22)for(const side of [-1,1])for(let i=0;i<4;i++){
+      const x=side*(8.1+i*7.35+(side===1?2:0))
+      const h=83+i*19+(side===1?15:0)
+      const z=-32-i*5
+      part(depth,x,355+h*.5,z,3.3+i*.83,h,3.5,[0x677b8b,0x6e838e,0x7d8e98,0x8799a4][i])
+      part(depth,x,355+h+2.4,z,1.09+i*.39,5.2,1.8,0x586d7d)
+      part(depth,x-side*1.2,355+h*.5,z+1.8,.12,h,.14,0x899da6)
     }
     flush(depth)
     flush(holes)
@@ -300,66 +352,111 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
   const shafts=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:canvasMap(rays),transparent:true,opacity:.30,blending:T.AdditiveBlending,depthWrite:false}))
   scene.add(shafts)
   const dust=batch(new T.MeshBasicMaterial({transparent:true,opacity:.65,depthWrite:false}),80,new T.OctahedronGeometry(1))
-  const crystals=batch(new T.MeshLambertMaterial(),132,new T.ConeGeometry(1,1,5))
-  const arches=batch(new T.MeshLambertMaterial(),32,new T.TorusGeometry(1,.047,5,22))
+  const crystals=batch(new T.MeshLambertMaterial(),160,new T.ConeGeometry(1,1,5))
+  const arches=batch(new T.MeshLambertMaterial(),36,new T.TorusGeometry(1,.049,5,22))
+  const crownRibs=batch(new T.MeshLambertMaterial(),2,new T.TorusGeometry(1,.041,5,26,Math.PI*1.26))
   function architecture(row:number){
-    crystals.count=arches.count=0
-    for(let j=row-3;j<=row+3;j++) {
-      const worldY=j*15
-      const zone=clamp(Math.floor(worldY/125),0,3)
+    crystals.count=arches.count=crownRibs.count=0
+    for(let j=row-4;j<=row+4;j++) {
+      const y=j*15
+      const zone=region(y)
+      const phase=((j%4)+4)%4
       if(zone===0) {
-        for(let i=-1;i<2;i+=2) {
-          const u=i*7.5
-          part(arches,u,worldY+7,-9.4,2.11,2.11,2.11,0x765444)
-          part(arches,u,worldY+7,-9.4,1.72,1.72,1.72,0x583f39)
-          for(let k=0;k<5;k++)part(middle,u,worldY+7,-9.64,.126,3.46,.11,0x423c3a,k*Math.PI/5)
+        const main=phase===0||phase===2
+        for(const side of (main?[-1,1]:[phase===1?-1:1])){
+          const x=side*(main?7.9:9.7)
+          const r=main?2.2:3.15
+          part(arches,x,y+6.4,-9.7,r,r,r,0x775340)
+          if(!main)part(arches,x,y+6.4,-9.85,r*.76,r*.76,r*.76,0x4b3e40)
+          for(let k=0;k<(main?4:6);k++)part(middle,x,y+6.4,-9.74,.13,r*1.9,.14,0x453734,k*Math.PI/(main?4:6))
+          if(!main){
+            part(middle,x,y+2.1,-10,1.9,5,1.9,0x4a3836)
+            part(middle,x,y+10.9,-10,1.9,5,1.9,0x4a3836)
+          }
         }
       }else if(zone===1){
-        for(let i=0;i<15;i++){
-          const v=(i*13+j*9)%19
-          const h=.9+(v%7)*.59
-          const x=(i<7?-10.6:3.7)+(i%8)*.96
-          part(crystals,x,worldY+1-h*.5,-7.1,.25+v*.02,h,.41,0x87bbc8,Math.PI+.034*(v-9))
+        for(const side of [-1,1]){
+          const x=side*(9.7+phase*.6)
+          part(crystals,x,y+6.8,-11.6,3.7,17.4,2.4,0x3c5867,-side*.23)
+          part(crystals,x-side*1.16,y+8.5,-10.5,1.19,9.1,1.2,0x4f6b75,Math.PI-side*.18)
+          for(let i=0;i<5;i++){
+            const value=(i*13+j*9+170)%17
+            const h=1.05+(value%7)*.66
+            const xx=side*(5.7+i*.89)
+            part(crystals,xx,y+2.2-h*.5,-8.6,.21+value*.025,h,.43,[0x638895,0x7293a1][i%2],Math.PI+side*.086)
+          }
+        }
+        if(phase===0){
+          for(const side of [-1,1])part(middle,side*8.4,y+9.4,-16.3,.29,8.9,1.21,0x46626e,side*.68)
         }
       }else if(zone===2){
-        for(let i=-1;i<2;i+=2){
-          part(middle,i*6.75,worldY+6.6,-9.1,.24,12,.45,0x9a6730,i*.53)
-          part(middle,i*6.75,worldY+6.6,-9.1,.24,12,.45,0x9a6730,-i*.53)
-          part(crystals,i*6.75,worldY+6.6,-8.9,1.42,6,1.42,0xba7d32,Math.PI)
-          part(crystals,i*6.75,worldY+11.1,-8.9,1.42,3,1.42,0xe5a946)
+        for(const side of [-1,1]){
+          const x=side*(8.4+(phase%2)*1.1)
+          const z=-13.6-phase*.42
+          const y2=y+6.3+(side===1?2.3:0)
+          part(arches,x,y2,z,2.02,5.4,2.05,0x6d5a62)
+          part(middle,x,y2,z-1.6,2.55,8.7,.27,0x57424d)
+          part(middle,x+side*.78,y2,z-.28,.12,8.3,.24,0x77534f)
+          part(middle,x-side*.76,y2,z-.27,.13,7.2,.24,0x83635f)
+          part(middle,x+side*2.9,y2,z-2.2,.29,12.25,.92,0x574950,side*.26)
+          for(let k=-2;k<=2;k++)part(middle,x,y2+k*1.44,z-.72,2.48,.07,.12,0x6b5656)
         }
-      }else{
-        for(let i=-1;i<2;i+=2){
-          part(crystals,i*9.5,worldY+6,-9,1.75,12,1.75,0xc2bda6)
-          part(arches,i*10,worldY+10.7,-11,3.98,3.98,3.98,0xe6c98b)
+        if(phase===0)part(arches,0,y+13,-24,9.8,10.5,4,0x695761)
+      }else if(phase===1||phase===3){
+        for(const side of [-1,1]){
+          const x=side*(phase===1?12.2:10.25)
+          const z=phase===1?-16.2:-14.6
+          part(middle,x,y-1.4,z,2.1,21.6,2.5,0x5f737f)
+          part(crystals,x,y+12,z,1.48,4.7,1.32,0x91a2a4)
+          part(middle,x-side*.64,y-1.45,z+1.31,.09,21.2,.16,0x8a9da0)
         }
+      }
+    }
+    if(row>=29){
+      part(crownRibs,0,499,-24,10.35,14.6,6.7,0x73818b,-.13*Math.PI)
+      part(crownRibs,0,499,-23.7,8.85,12.8,5.7,0x65737e,-.13*Math.PI)
+      for(const side of [-1,1]){
+        part(middle,side*10.25,493,-23,1.3,17,1.37,0x687982)
+        part(middle,side*11.2,484,-22.2,2.15,4.6,1.6,0x667681)
       }
     }
     flush(crystals)
     flush(arches)
+    flush(crownRibs)
   }
   const middle=batch(new T.MeshLambertMaterial(),580)
   function shaft(row:number) {
     middle.count=0
     for(const s of [-1,1]) {
-      part(middle,s*13.9,row*15,-4,3.8,156,8,0x4d4943)
-      part(middle,s*12.65,row*15,.35,.56,156,.85,0x2f3437)
-      part(middle,s*12.22,row*15,.25,.10,156,.55,0xbe6834)
-      part(middle,s*10.9,row*15,-5.8,1.45,156,2,0x46423e)
-      part(middle,s*10.46,row*15,-4.74,.16,156,.31,0x211e24)
-      part(middle,s*9.6,row*15,-4.8,.115,156,.16,0x1e2024)
-      part(middle,s*9.28,row*15,-4.8,.042,156,.085,0x342a23)
       for(let i=row-4;i<=row+4;i++) {
         const y=i*15
-        part(middle,s*14.2,y+1.5,1.3,4.2,1.45,2,0x333237)
-        part(middle,s*14.2,y+1.8,2.32,4.2,.10,.16,0x524946)
-        part(middle,s*10.48,y+2,-4.64,2.5,.72,1.23,0x65605a)
-        part(middle,s*7.5,y+5,-8,.34,10,1,0x49423e,s*-.655)
-        part(middle,s*7.5,y+5,-7.55,.42,9.9,.16,0x353538,s*-.655)
-        part(middle,s*7.75,y+1.1,-7,9.7,.4,1.25,0x443935)
-        part(middle,s*7.75,y+1.32,-6.29,9.7,.05,.08,0x625647)
-        for(let k=0;k<7;k++)part(middle,s*(3.7+k*1.36),y+1.83,-6.32,.055,1,.08,0x504945)
-        part(middle,s*7.6,y+2.28,-6.32,9.6,.062,.08,0x574b42)
+        const zone=region(y)
+        const z=zone===3?-8.6:zone===2?-5.5:-4.2
+        const wall=[0x49403e,0x34434c,0x4e3f46,0x4a575e][zone]
+        const beam=[0x342d2d,0x303c45,0x423440,0x46545e][zone]
+        const accent=[0x70482e,0x536575,0x6b4e45,0x74818a][zone]
+        const x=s*(zone===3?15.35:13.85)
+        part(middle,x,y+7.5,z,3.4,15.04,4.65,wall)
+        part(middle,x-s*1.5,y+7.5,z+2.35,.47,15.04,.65,beam)
+        part(middle,x-s*1.71,y+7.5,z+2.71,.085,14.95,.15,accent)
+        if(zone===0){
+          part(middle,s*10.95,y+2,-4.64,2.25,.70,.93,0x554843)
+          part(middle,s*7.65,y+5,-8,.38,11.8,.63,0x463a3a,s*-.655)
+          part(middle,s*7.65,y+5,-7.66,.15,11.7,.18,0x655447,s*-.655)
+          if(i%2===0){
+            part(middle,s*10.1,y+1,-10.5,4.1,.29,1.17,0x4e3e3a,s*.085)
+            part(middle,s*10.1,y+1.48,-9.87,4.10,.05,.11,0x574741,s*.085)
+            for(let k=0;k<3;k++)part(middle,s*(8.72+k*1.36),y+1.14,-9.9,.075,.63,.09,0x4f4139)
+          }
+        }else if(zone===1){
+          part(middle,s*10.5,y+5.4,-6.5,.41,9.4,.6,0x456270,s*.31)
+          part(middle,s*10.5,y+5.4,-6.16,.084,9.4,.14,0x66808e,s*.31)
+        }else if(zone===2){
+          part(middle,s*11.00,y+6.8,-6.95,.27,10.5,.47,0x694c46,s*.61)
+          part(middle,s*11.00,y+6.8,-6.95,.27,10.5,.47,0x694c46,s*-.61)
+        }else{
+          part(middle,s*12.5,y+1,-8.9,.30,8.4,.7,0x596b75,s*.43)
+        }
       }
     }
     part(middle,baseX,baseY-8.22,-.4,Math.max(7,base?.w??7),14.8,3.43,0x484241)
@@ -376,7 +473,9 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       }
     }
     part(middle,baseX,baseY-2.42,1.31,Math.max(7,base?.w??7),.14,.14,0x222324)
-    for(let i=1;i<=10;i++)part(middle,i%2?6.4:-6.4,i*50+1,-6.8,8.05,3.35,1.2,0x363431)
+    for(let i=Math.max(1,Math.ceil((row*15-52)/50));i<=Math.min(10,Math.floor((row*15+59)/50));i++){
+      part(middle,i%2?8.7:-8.7,i*50+1,-9.18,5.4,2.5,.10,0x424146)
+    }
     architecture(row)
     flush(middle)
   }
@@ -592,24 +691,47 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     return m
   })
   const rimMats=[0xffca57,0x54daca,0xe16754,0x80bafe,0xb9e97b,0xfb8c55].map(color=>new T.MeshStandardMaterial({color,roughness:.46,metalness:.18,emissive:new T.Color(color).multiplyScalar(.22)}))
-  let compression=0
+  let windup=0, release=0, damper=0
+  let lastX=0,lastY=0,lastVY=0,lastCharge=0
   function character(p:Player,o:Options,dt:number){
     const q=clamp(o.charge,0,1)
-    const contact=p.grounded?clamp((p.impact-2)*.024,0,.54):0
-    compression=o.reduce?0:Math.max(contact,compression*Math.exp(-11*dt))
-    const squat=clamp(q*.152+compression*.18,0,.175)
-    const flight=p.grounded?0:clamp(-p.vy*.004,-.054,.054)
+    const snap=dt===0||Math.abs(p.x-lastX)+Math.abs(p.y-lastY)>.5+(Math.abs(p.vx)+Math.abs(p.vy)+24)*dt
+    if(snap||o.reduce){
+      windup=release=damper=0
+    }else{
+      const loading=p.grounded?q:0
+      windup+=(loading-windup)*(1-Math.exp(-(loading>windup?22:50)*dt))
+      if(!p.grounded&&lastCharge>0&&q===0&&p.vy>3)release=.65+.35*lastCharge
+      else release*=Math.exp(-19*dt)
+      if(damper<.018&&lastVY<-2.6&&p.vy-lastVY>2.1&&(p.grounded||p.vy>-.25)){
+        damper=clamp((-lastVY-1.5)*.012,.024,.15)
+      }else damper*=Math.exp(-14*dt)
+    }
+    lastX=p.x
+    lastY=p.y
+    lastVY=p.vy
+    lastCharge=q
+    const flight=!o.reduce&&!p.grounded
+    const rise=flight?clamp(p.vy/14,0,1):0
+    const brace=flight?clamp((-p.vy-2)/12,0,1):0
+    const planted=Math.max(brace,clamp(damper/.05,0,1))
+    const tuck=flight?(.115+.065*rise)*(1-planted)*(1-release):0
+    const heading=flight?clamp(p.vx/12,-1,1):0
+    const squat=clamp(windup*.17+damper,0,.185)
+    const lean=-.19*windup*Math.sin(o.aim)-heading*(.058*rise+.085*release)
+    const c=Math.cos(lean),s=Math.sin(lean)
     crawler.position.set(p.x,p.y+.45,0)
     crawler.rotation.z=p.rot
-    chassis.position.y=-squat+flight*.6
+    chassis.position.y=-squat+.044*release
+    chassis.rotation.z=lean
     for(const {foot,arm,spring,cap,side} of legs){
-      const lowerX=side*(.36+squat*.19+(o.reduce?0:flight*.38))
-      const lowerY=-.411+(p.grounded?0:.082+side*clamp(p.vx*.004,-.034,.034)+flight*.34)
-      const upperX=side*.335,upperY=.047+chassis.position.y
+      const lowerX=side*(.36+.022*windup+.026*planted-.066*tuck/.18)
+      const lowerY=-.411+tuck*(1-side*heading*.2)
+      const upperX=side*.335*c-.047*s,upperY=side*.335*s+.047*c+chassis.position.y
       const dx=upperX-lowerX,dy=upperY-lowerY-.092
       const length=Math.hypot(dx,dy)
       foot.position.set(lowerX,lowerY,0)
-      foot.rotation.z=p.grounded||o.reduce?0:side*(.16+flight*2.3)
+      foot.rotation.z=flight?side*tuck*1.85:0
       arm.position.set(lowerX+dx*.5,lowerY+.092+dy*.5,.234)
       arm.rotation.z=-Math.atan2(dx,dy)
       arm.scale.y=length
@@ -619,7 +741,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       cap.position.y=length*.09
     }
     sensor.color.setHex(o.charge>1?0xffecaa:q>.42?0xe3fff2:0xb8ffe8)
-    slit.scale.x=1+.25*q
+    slit.scale.x=1+(o.reduce?0:.25*q)
     for(let n=0;n<4;n++) {
       const id=o.relics[n]
       mounts[n].visible=!!id
@@ -690,13 +812,12 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
       width=w
       height=h
       pixelRatio=ratio
-      renderer.setPixelRatio(ratio)
-      renderer.setSize(w,h,false)
-      renderer.shadowMap.enabled=o.quality!=='low'
+      renderer.setDrawingBufferSize(w,h,ratio)
       camera.aspect=w/h
       camera.updateProjectionMatrix()
       started=false
     }
+    renderer.shadowMap.enabled=o.quality!=='low'
     const snap=!started||Math.abs(cy-p.y)>24
     const blend=snap?1:1-Math.exp(-8*dt)
     if(p.vy<-12)fallTime+=dt
@@ -739,15 +860,15 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     sun.color.copy(from.sun).lerp(to.sun,t)
     sun.position.set(cx-11,cy+19,15)
     sun.target.position.set(cx,cy,0)
-    sky.position.set(cx,cy-4,-54)
-    const hh=1.17*(cz+54)
-    sky.scale.set(hh*(a+.12),hh,1)
+    const skyAnchor=clamp(cy,0,500)
+    sky.position.set(cx*.37,cy-4-Math.sin(skyAnchor*.018)*3,-62)
+    const hh=1.22*(cz+62)
+    sky.scale.set(hh*(a+.30),hh,1)
     tint.copy(from.opening).lerp(to.opening,t)
     sky.material.color.copy(tint)
-    depth.visible=p.y<375
-    holes.visible=p.y<375
-    shafts.position.set(cx+3,cy+1,-4.1)
-    shafts.scale.set(32,27,1)
+    shafts.position.set(cx*.58+3,cy+2,-8.85)
+    shafts.scale.set(39,31,1)
+    shafts.material.opacity=T.MathUtils.lerp(from.rays,to.rays,t)
     shafts.material.color.copy(tint)
     dust.count=0
     if(o.quality!=='low'){
@@ -761,7 +882,8 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     }
     flush(dust)
     vent.material.color.copy(tint)
-    vent.position.set(-3,p.y+4.5,-3.8)
+    vent.material.opacity=T.MathUtils.lerp(from.bloom,to.bloom,t)
+    vent.position.set(-4.5,cy+3.1,-8.3)
     hint.visible=p.y<7
     for(let i=1;i<badges.length;i++)badges[i].visible=Math.abs(p.y-i*50)<42
     ledges(p,o,time)
@@ -771,7 +893,7 @@ export function createVisual(canvas: HTMLCanvasElement, platforms: Platform[]) {
     renderer.render(scene,camera)
   }
   function stats() {
-    return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
+    return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,shadows:renderer.shadowMap.enabled}
   }
   function dispose() {
     const materials=new Set<T.Material>(rimMats)

@@ -400,3 +400,59 @@
 @media (prefers-reduced-motion:reduce) {
   #hud.spite-hud *,#hud.spite-hud *::before,#hud.spite-hud *::after {animation:none!important;transition:none!important}
 }
+
+#hud.spite-hud #hint {
+  --guide-label:#b8e0d5;
+  gap:8px;
+  background:#24221e;
+  border-color:#80715e;
+  animation:none;
+}
+
+#hud.spite-hud #hint :is(.guide-gesture,.guide-charge-icon) {
+  width:30px;
+  flex:none;
+  color:var(--guide-label);
+}
+
+#hud.spite-hud #hint :is(.guide-copy,.guide-short,.guide-charge-icon,.guide-direction-forward) {display:none}
+#hud.spite-hud:not([data-input]) #hint [data-guide-input="pointer"],
+#hud.spite-hud[data-input="pointer"] #hint [data-guide-input="pointer"],
+#hud.spite-hud[data-input="keyboard"] #hint [data-guide-input="keyboard"],
+#hud.spite-hud[data-input="touch"] #hint [data-guide-input="touch"] {display:grid;gap:3px}
+
+#hud.spite-hud:is([data-input="keyboard"],[data-input="touch"]) #hint .guide-gesture {display:none}
+#hud.spite-hud:is([data-input="keyboard"],[data-input="touch"]) #hint .guide-charge-icon {display:block}
+
+main:has(#aim-forward:checked) #hud.spite-hud #hint .guide-direction-back {display:none}
+main:has(#aim-forward:checked) #hud.spite-hud:not([data-guide="short"]) #hint .guide-direction-forward {display:block}
+main:has(#aim-forward:checked) #hud.spite-hud #hint .guide-gesture {transform:rotate(180deg)}
+
+#hud.spite-hud[data-guide="short"] #hint .guide-learn {display:none}
+#hud.spite-hud[data-guide="short"] #hint .guide-short {display:block}
+
+#hud.spite-hud #hint .guide-copy strong {
+  color:var(--hud-ink);
+  text-wrap:pretty;
+}
+
+#hud.spite-hud #hint .guide-details {
+  color:var(--hud-muted);
+  font-size:.8rem;
+  line-height:1.26;
+}
+
+#hud.spite-hud #hint .guide-copy kbd {
+  padding-inline:3px;
+  color:var(--guide-label);
+}
+
+@media (max-width:620px),(max-height:500px) {
+  #hud.spite-hud #hint :is(.guide-gesture,.guide-charge-icon) {width:24px}
+  #hud.spite-hud #hint .guide-details {font-size:.76rem}
+}
+
+@media (max-height:500px) and (min-width:540px) {
+  #hud.spite-hud #hint {padding:5px 8px}
+  #hud.spite-hud #hint .guide-copy strong {font-size:1.03rem}
+}
